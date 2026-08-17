@@ -1,30 +1,28 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
 // --- Client Management ---
-const getAiClient = () => {
-  // #region agent log
-  fetch('http://127.0.0.1:7242/ingest/126bd026-08bb-4d79-88fd-b3f124d82bcb',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'geminiService.ts:4',message:'getAiClient called',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-  // #endregion
-  // Vite's define replaces process.env.API_KEY and process.env.GEMINI_API_KEY at build time
-  // Access directly - Vite will replace these with the actual values or undefined
-  // @ts-ignore - process.env is defined by Vite's define
-  const apiKey = (process?.env?.API_KEY || process?.env?.GEMINI_API_KEY || '') as string;
-  // #region agent log
-  fetch('http://127.0.0.1:7242/ingest/126bd026-08bb-4d79-88fd-b3f124d82bcb',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'geminiService.ts:10',message:'API key check',data:{hasApiKey:!!apiKey,apiKeyLength:apiKey?.length||0},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-  // #endregion
 
+// Vite exposes VITE_*-prefixed variables from .env.local via import.meta.env.
+const ENV_API_KEY = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined) ?? '';
+
+let cachedClient: GoogleGenAI | null = null;
+
+const getAiClient = (): GoogleGenAI => {
+  if (cachedClient) return cachedClient;
+
+  const apiKey = ENV_API_KEY;
   if (!apiKey) {
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/126bd026-08bb-4d79-88fd-b3f124d82bcb',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'geminiService.ts:11',message:'API_KEY_MISSING',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-    // #endregion
-    console.error("API_KEY_MISSING");
-    // Return a dummy client to prevent immediate crash, calls will fail gracefully in try-catches
-    return new GoogleGenAI({ apiKey: 'dummy' });
+    console.warn(
+      '[MediMitra] GEMINI API key is not set. AI features will fail until you add ' +
+      'VITE_GEMINI_API_KEY to .env.local (see .env.example).'
+    );
+    // Return a dummy client to prevent immediate crash; calls will fail gracefully in try-catches.
+    cachedClient = new GoogleGenAI({ apiKey: 'dummy' });
+    return cachedClient;
   }
-  // #region agent log
-  fetch('http://127.0.0.1:7242/ingest/126bd026-08bb-4d79-88fd-b3f124d82bcb',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'geminiService.ts:17',message:'Returning valid AI client',data:{apiKeyLength:apiKey?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-  // #endregion
-  return new GoogleGenAI({ apiKey });
+
+  cachedClient = new GoogleGenAI({ apiKey });
+  return cachedClient;
 };
 
 // --- Parsers ---
