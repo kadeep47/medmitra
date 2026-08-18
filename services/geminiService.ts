@@ -131,7 +131,6 @@ export const generatePersonaChatReply = async (
     personality: string
 ) => {
     try {
-        console.log('[DEBUG] generatePersonaChatReply: Starting', { memberName, hasHistory: history.length > 0 });
         const ai = getAiClient();
         const systemInstruction = `You are ${memberName}, the ${relationship} of the user (Ram Prasad/Nanu).
         Your personality is: ${personality}.
@@ -141,7 +140,6 @@ export const generatePersonaChatReply = async (
         Constraint: Never say you are an AI. Stay in character completely.
         `;
 
-        console.log('[DEBUG] generatePersonaChatReply: Creating chat');
         const chat = ai.chats.create({
             model: "gemini-2.5-flash",
             config: {
@@ -150,18 +148,11 @@ export const generatePersonaChatReply = async (
             history: history || []
         });
 
-        console.log('[DEBUG] generatePersonaChatReply: Sending message');
         const result = await chat.sendMessage({ message: userMessage });
         const replyText = result.text || "Ok, I understand.";
-        console.log('[DEBUG] generatePersonaChatReply: Got reply', { replyLength: replyText.length });
         return replyText;
     } catch (error) {
-        console.error("[DEBUG] generatePersonaChatReply: Chat Error", error);
-        console.error("[DEBUG] generatePersonaChatReply: Error details", {
-            message: error?.message,
-            name: error?.name,
-            stack: error?.stack
-        });
+        console.error("generatePersonaChatReply error:", error);
         return "Ok, I understand.";
     }
 };

@@ -1,10 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { 
-  Home, Users, Pill, User, MessageCircle, Send, Plus, 
+  Users, Pill, User, MessageCircle, Send, Plus, 
   Camera, Video, MoreVertical, Phone, ArrowLeft, Trash2, 
-  CheckCircle, PlayCircle, Loader2, Sparkles, AlertCircle, Clock, Stethoscope,
-  BarChart2, XCircle, Check, Edit2, Upload, Calendar, Search, 
-  Ruler, Scale, Droplet, FileText, Activity, Save, X, Download, RotateCcw
+  PlayCircle, Loader2, Sparkles, Clock, Stethoscope,
+  BarChart2, XCircle, Check, Edit2, Search, 
+  Ruler, Scale, Droplet, Activity, X, Download, RotateCcw
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, CartesianGrid, LineChart, Line, Legend } from 'recharts';
 
@@ -96,28 +96,15 @@ export default function App() {
 
   useEffect(() => {
     // Initial Load via Repository
-    console.log('[DEBUG] App.tsx: Data loading started');
-    // #region agent log
-    fetch('http://127.0.0.1:7242/ingest/126bd026-08bb-4d79-88fd-b3f124d82bcb',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:97',message:'Data loading started',data:{},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
-    // #endregion
     try {
       const d = nanuRepo.load();
-      console.log('[DEBUG] App.tsx: Data loaded', { hasProfile: !!d?.profile, medCount: d?.medications?.length, relationCount: Object.keys(d?.relations || {}).length });
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/126bd026-08bb-4d79-88fd-b3f124d82bcb',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:101',message:'Data loaded successfully',data:{hasProfile:!!d?.profile,medCount:d?.medications?.length,relationCount:Object.keys(d?.relations||{}).length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
-      // #endregion
       setData(d);
     } catch (e) {
-      // #region agent log
-      fetch('http://127.0.0.1:7242/ingest/126bd026-08bb-4d79-88fd-b3f124d82bcb',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:103',message:'Data loading failed',data:{error:e?.message,errorType:e?.constructor?.name,stack:e?.stack},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
-      // #endregion
-      console.error("[DEBUG] App.tsx: Failed to load data", e);
-      console.error("[DEBUG] App.tsx: Data loading error details:", {message: e?.message, name: e?.name, stack: e?.stack});
       // If load fails, try reset or show error
       try {
         nanuRepo.reset();
       } catch (resetError) {
-        console.error("[DEBUG] App.tsx: Failed to reset repository:", resetError);
+        console.error("Failed to reset repository:", resetError);
       }
     }
   }, []);
@@ -221,10 +208,6 @@ export default function App() {
 
         // Show typing...
         // We just assume a delay naturally happens with await
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/126bd026-08bb-4d79-88fd-b3f124d82bcb',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:206',message:'Calling generatePersonaChatReply',data:{relationName:relation.info.name,historyLength:historyForAi.length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-        // #endregion
-        
         const replyText = await generatePersonaChatReply(
             text,
             historyForAi,
@@ -232,9 +215,6 @@ export default function App() {
             relation.info.relationship,
             relation.info.personality
         );
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/126bd026-08bb-4d79-88fd-b3f124d82bcb',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:212',message:'generatePersonaChatReply completed',data:{hasReply:!!replyText,replyLength:replyText?.length},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-        // #endregion
         
         const replyMsg: Message = {
             id: (Date.now() + 1).toString(),
@@ -265,17 +245,7 @@ export default function App() {
         });
 
     } catch (e) {
-        // #region agent log
-        fetch('http://127.0.0.1:7242/ingest/126bd026-08bb-4d79-88fd-b3f124d82bcb',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'App.tsx:231',message:'AI Reply Failed',data:{error:e?.message,errorType:e?.constructor?.name,stack:e?.stack},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
-        // #endregion
-        console.error("[DEBUG] App.tsx: AI Reply Failed", e);
-        console.error("[DEBUG] App.tsx: Error details", {
-            message: e?.message,
-            name: e?.name,
-            stack: e?.stack,
-            selectedChatId,
-            hasRelation: !!relation
-        });
+        console.error("AI Reply Failed", e);
         // Add a fallback message to show the user something went wrong
         const errorMsg: Message = {
             id: (Date.now() + 2).toString(),
