@@ -38,6 +38,9 @@ export default function App() {
   const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
 
+  // Fatal load error (e.g. localStorage blocked) — shown with a manual reset option
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   // --- Initialization ---
 
   React.useEffect(() => {
@@ -46,12 +49,12 @@ export default function App() {
       const d = nanuRepo.load();
       setData(d);
     } catch (e) {
-      // If load fails, try reset or show error
-      try {
-        nanuRepo.reset();
-      } catch (resetError) {
-        console.error("Failed to reset repository:", resetError);
-      }
+      console.error("Failed to load data:", e);
+      setLoadError(
+        e instanceof Error && e.name === 'StorageUnavailableError'
+          ? 'Your browser is blocking local storage (private mode?). MediMitra needs it to save your data.'
+          : 'Something went wrong while loading your data.'
+      );
     }
   }, []);
 
@@ -77,6 +80,19 @@ export default function App() {
   );
 
   // Safety check: if data isn't loaded yet
+  if (loadError) return (
+    <div className="h-screen flex items-center justify-center bg-slate-50 flex-col text-center p-6">
+      <p className="text-red-600 font-bold text-lg mb-2">Could not load MediMitra</p>
+      <p className="text-slate-500 mb-6 max-w-xs">{loadError}</p>
+      <button
+        onClick={() => { nanuRepo.reset(); window.location.reload(); }}
+        className="bg-emerald-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-emerald-700"
+      >
+        Reset data & restart
+      </button>
+    </div>
+  );
+
   if (!data) return (
     <div className="h-screen flex items-center justify-center bg-slate-50 flex-col">
       <Loader2 className="animate-spin text-emerald-600 w-10 h-10 mb-4"/>

@@ -73,11 +73,7 @@ export interface UserData {
   meta: {
     demoMode: boolean;
     firstLoadDone: boolean;
+    /** Storage schema version; bump forces clients to re-seed demo data. */
+    version?: number;
   };
-}
-
-declare global {
-  interface Window {
-    webkitAudioContext?: typeof AudioContext;
-  }
 }

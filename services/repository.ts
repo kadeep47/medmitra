@@ -3,7 +3,7 @@ import { UserData, Reminder } from '../types';
 // Import Ram Prasad's Data Folders
 import { PROFILE } from '../data/ram_prasad/profile';
 import { MEDICATIONS } from '../data/ram_prasad/medications';
-import { HISTORY_CSV } from '../data/ram_prasad/history_csv';
+import { generateAdherenceHistory } from '../data/ram_prasad/adherence';
 
 // Import Relations
 import { AARAV_DATA } from '../data/ram_prasad/relations/aarav/data';
@@ -13,7 +13,22 @@ import { DR_SHARMA_DATA } from '../data/ram_prasad/relations/dr_sharma/data';
 
 const STORAGE_KEY_PREFIX = 'mm_user_';
 // Increment this version to force a reset of local storage on client devices
-const DATA_VERSION = 3; 
+const DATA_VERSION = 4;
+
+export class StorageUnavailableError extends Error {
+  constructor(cause: unknown) {
+    super('localStorage is unavailable (private mode or blocked).', { cause });
+    this.name = 'StorageUnavailableError';
+  }
+}
+
+const safeGetItem = (key: string): string | null => {
+  try {
+    return localStorage.getItem(key);
+  } catch (e) {
+    throw new StorageUnavailableError(e);
+  }
+};
 
 export class Repository {
   private userId: string;
@@ -23,38 +38,21 @@ export class Repository {
     this.userId = userId;
   }
 
-  // Helper to parse CSV history
-  private parseHistoryCSV(csv: string): Record<string, { date: string; status: 'taken' | 'skipped' }[]> {
-    const historyMap: Record<string, { date: string; status: 'taken' | 'skipped' }[]> = {};
-    
-    const lines = csv.trim().split('\n');
-    // Skip header
-    for (let i = 1; i < lines.length; i++) {
-      const [date, reminderId, status] = lines[i].split(',');
-      if (!reminderId || !date || !status) continue;
-      
-      if (!historyMap[reminderId]) {
-        historyMap[reminderId] = [];
-      }
-      historyMap[reminderId].push({ 
-        date, 
-        status: status.trim() as 'taken' | 'skipped' 
-      });
-    }
-    return historyMap;
+  private storageKey(): string {
+    return `${STORAGE_KEY_PREFIX}${this.userId}`;
   }
 
   public load(): UserData {
     // 1. Try Local Storage
-    const stored = localStorage.getItem(`${STORAGE_KEY_PREFIX}${this.userId}`);
-    
+    const stored = safeGetItem(this.storageKey());
+
     if (stored) {
       try {
-        const parsed = JSON.parse(stored);
+        const parsed = JSON.parse(stored) as UserData;
         // Check version. If mismatch, fall through to re-initialize data
         if (parsed.meta && parsed.meta.version === DATA_VERSION) {
            this.data = parsed;
-           return this.data!;
+           return this.data;
         }
         console.log("Data version mismatch, reloading from source...");
       } catch (e) {
@@ -62,20 +60,18 @@ export class Repository {
       }
     }
 
-    // 2. If new user "ram_prasad" or version mismatch, load from Static Data Folders + CSV
+    // 2. If new user "ram_prasad" or version mismatch, seed from static demo data.
     if (this.userId === 'ram_prasad') {
-      const parsedHistory = this.parseHistoryCSV(HISTORY_CSV);
       const today = new Date().toISOString().split('T')[0];
-      
-      // Merge CSV history into Medications
-      const medsWithHistory = MEDICATIONS.map(m => {
-        const history = parsedHistory[m.id] || [];
+
+      const medsWithHistory: Reminder[] = MEDICATIONS.map(m => {
+        const history = generateAdherenceHistory(`${this.userId}:${m.id}`);
         const lastEntry = history.length > 0 ? history[history.length - 1] : null;
-        
+
         return {
           ...m,
-          history: history,
-          // Set last action based on today's entry in CSV if exists
+          history,
+          // Today is left un-actioned so the reminder shows as pending.
           lastActionDate: lastEntry?.date === today ? lastEntry.date : undefined,
           lastActionStatus: lastEntry?.date === today ? lastEntry.status : undefined
         };
@@ -93,7 +89,6 @@ export class Repository {
         meta: {
           demoMode: true,
           firstLoadDone: true,
-          // @ts-ignore
           version: DATA_VERSION
         }
       };
@@ -107,12 +102,27 @@ export class Repository {
 
   public save(data: UserData) {
     this.data = data;
-    localStorage.setItem(`${STORAGE_KEY_PREFIX}${this.userId}`, JSON.stringify(data));
+    try {
+      localStorage.setItem(this.storageKey(), JSON.stringify(data));
+    } catch (e) {
+      // Quota exceeded / private-mode browsers can throw; keep the app usable
+      // in-memory and warn instead of crashing the persistence effect.
+      console.warn("Failed to persist data to localStorage:", e);
+    }
   }
 
+  /**
+   * Clears stored data. Callers are responsible for reloading the page —
+   * this method intentionally does NOT reload automatically, which used to
+   * cause an infinite reload loop when load() kept failing.
+   */
   public reset() {
-    localStorage.removeItem(`${STORAGE_KEY_PREFIX}${this.userId}`);
-    window.location.reload();
+    try {
+      localStorage.removeItem(this.storageKey());
+    } catch (e) {
+      console.warn("Failed to clear localStorage:", e);
+    }
+    this.data = null;
   }
 
   // --- Accessors ---
