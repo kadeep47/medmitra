@@ -1,4 +1,5 @@
-import { Check, Clock, Pill, RotateCcw, XCircle } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Clock, Loader2, Pill, RotateCcw, Sparkles, XCircle } from 'lucide-react';
 
 import { Reminder } from '../types';
 
@@ -6,22 +7,54 @@ interface MedsViewProps {
   medications: Reminder[];
   onMedAction: (id: string, action: 'taken' | 'skipped') => void;
   onMedUndo: (id: string) => void;
+  /** Sends free-text input to the AI schedule parser; returns true when reminders were added. */
+  onAddSchedule: (input: string) => Promise<boolean>;
 }
 
 // Reminders with today's action already logged sort to the bottom.
 const compareByTodayAction = (today: string) => (a: Reminder, b: Reminder) =>
   Number(a.lastActionDate === today) - Number(b.lastActionDate === today);
 
-export const MedsView = ({ medications, onMedAction, onMedUndo }: MedsViewProps) => {
+export const MedsView = ({ medications, onMedAction, onMedUndo, onAddSchedule }: MedsViewProps) => {
   const today = new Date().toISOString().split('T')[0];
   const sorted = [...medications].sort(compareByTodayAction(today));
+
+  const [scheduleInput, setScheduleInput] = useState('');
+  const [isAddingSchedule, setIsAddingSchedule] = useState(false);
+
+  const handleAddToSchedule = async () => {
+    const input = scheduleInput.trim();
+    if (!input || isAddingSchedule) return;
+    setIsAddingSchedule(true);
+    try {
+      const ok = await onAddSchedule(input);
+      if (ok) setScheduleInput('');
+    } finally {
+      setIsAddingSchedule(false);
+    }
+  };
 
   return (
       <div className="p-4 bg-slate-50 h-full overflow-y-auto">
           <h2 className="text-2xl font-bold text-slate-800 mb-4 flex items-center"><Pill className="mr-2 text-emerald-600" /> Medicines & Habits</h2>
           <div className="bg-white p-4 rounded-xl shadow-sm mb-6">
-              <textarea className="w-full border p-3 rounded-lg mb-2 h-20 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="Type here to add (e.g. Iron pill daily at 10am)" />
-              <button className="w-full bg-emerald-600 text-white py-2 rounded-lg font-bold hover:bg-emerald-700">Add to Schedule</button>
+              <textarea
+                value={scheduleInput}
+                onChange={(e) => setScheduleInput(e.target.value)}
+                disabled={isAddingSchedule}
+                className="w-full border p-3 rounded-lg mb-2 h-20 focus:ring-2 focus:ring-emerald-500 outline-none"
+                placeholder='Type here to add (e.g. Iron pill daily at 10am)'
+                aria-label="Describe a new reminder"
+              />
+              <button
+                onClick={handleAddToSchedule}
+                disabled={!scheduleInput.trim() || isAddingSchedule}
+                className="w-full bg-emerald-600 text-white py-2 rounded-lg font-bold hover:bg-emerald-700 disabled:opacity-50 flex items-center justify-center"
+              >
+                {isAddingSchedule
+                  ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Understanding your input...</>
+                  : <><Sparkles className="w-4 h-4 mr-2" /> Add to Schedule</>}
+              </button>
           </div>
           <div className="space-y-3 pb-24">
               {sorted.map(r => {

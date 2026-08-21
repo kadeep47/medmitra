@@ -1,11 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { BarChart2, Loader2, MessageCircle, Pill, Trash2, User, Users } from 'lucide-react';
 
-import { Message, RelationFolder, RelationInfo, UserData } from './types';
+import { Message, RelationFolder, RelationInfo, Reminder, UserData } from './types';
 
 import { parseSchedule, generatePersonaVideo, generatePersonaChatReply } from './services/geminiService';
 
 import { nanuRepo } from './services/repository';
+import { escapeCsvField } from './lib/utils';
 
 import { LoadingOverlay } from './components/LoadingOverlay';
 import { Modal } from './components/Modal';
@@ -359,21 +360,47 @@ export default function App() {
     setEditingMemberId(null);
   }
 
+  /**
+   * Parses free-text input (e.g. "Iron pill daily at 10am") into reminders
+   * via the Gemini schedule parser and appends them to the user's schedule.
+   */
+  const handleAddSchedule = async (input: string): Promise<boolean> => {
+    const parsed = await parseSchedule(input); // alerts + returns [] on failure
+    if (!Array.isArray(parsed) || parsed.length === 0) return false;
+
+    setData(prev => {
+      if (!prev) return null;
+      const newReminders: Reminder[] = parsed.map((item: any, i: number) => ({
+        id: `r_${Date.now()}_${i}`,
+        name: String(item?.name ?? 'Untitled reminder'),
+        time: /^\d{2}:\d{2}$/.test(String(item?.time)) ? String(item.time) : '09:00',
+        frequency: String(item?.frequency ?? 'Daily'),
+        instructions: item?.instructions ? String(item.instructions) : undefined,
+        type: item?.type === 'lifestyle' ? 'lifestyle' : 'medicine',
+        history: []
+      }));
+      return { ...prev, medications: [...prev.medications, ...newReminders] };
+    });
+    return true;
+  };
+
   const generateCSV = () => {
-    let csvContent = "data:text/csv;charset=utf-8,";
-    csvContent += "Date,Medicine,Status\n";
+    // RFC-4180-safe rows; Blob download avoids data-URI escaping issues.
+    const rows: string[] = ['Date,Medicine,Status'];
     medications.forEach(med => {
       med.history.forEach(h => {
-        csvContent += `${h.date},${med.name},${h.status}\n`;
+        rows.push(`${h.date},${escapeCsvField(med.name)},${h.status}`);
       });
     });
-    const encodedUri = encodeURI(csvContent);
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
+    link.setAttribute("href", url);
     link.setAttribute("download", "medimitra_history.csv");
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -453,6 +480,7 @@ export default function App() {
             medications={medications}
             onMedAction={handleMedAction}
             onMedUndo={handleMedUndo}
+            onAddSchedule={handleAddSchedule}
           />
         )}
         {activeTab === 'stats' && (
