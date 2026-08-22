@@ -3,7 +3,8 @@ import { BarChart2, Loader2, MessageCircle, Pill, Trash2, User, Users } from 'lu
 
 import { Message, RelationFolder, RelationInfo, Reminder, UserData } from './types';
 
-import { parseSchedule, generatePersonaVideo, generatePersonaChatReply } from './services/geminiService';
+import { clearUserApiKey, generateAvatar, generatePersonaChatReply, generatePersonaVideo, getUserApiKey, parseSchedule, setUserApiKey } from './services/geminiService';
+import { getFallbackAvatarUrl } from './lib/utils';
 
 import { nanuRepo } from './services/repository';
 import { escapeCsvField } from './lib/utils';
@@ -41,6 +42,9 @@ export default function App() {
 
   // Fatal load error (e.g. localStorage blocked) — shown with a manual reset option
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  // Profile API key management
+  const [userApiKey, setUserApiKeyState] = useState<string>(() => getUserApiKey());
 
   // --- Initialization ---
 
@@ -275,6 +279,12 @@ export default function App() {
       try {
           const prompt = `Close-up of ${relation.name}, ${relation.age} years old ${relation.relationship}, saying: "${msg.content}"`;
           const videoUrl = await generatePersonaVideo(prompt, relation.photo);
+          // Only persist a real URL — writing an empty one left the message
+          // permanently stuck showing the generate button.
+          if (!videoUrl) {
+              alert("AI video generation isn't available yet. Veo API access is required for this feature.");
+              return;
+          }
           // Update message with video
           setData(prev => {
               if(!prev) return null;
@@ -294,8 +304,25 @@ export default function App() {
       finally { setIsLoading(false); }
   };
 
-  const handleAddMember = () => {
+  const handleAddMember = async () => {
     if (!newMemberName || !newMemberRelation) return;
+    setIsLoading(true);
+    setLoadingText("Creating profile picture...");
+    let photo = getFallbackAvatarUrl(newMemberName);
+    try {
+        // AI-generated portrait, with a deterministic initials-avatar fallback.
+        photo = await generateAvatar(
+            newMemberName,
+            newMemberAge || '40',
+            newMemberRelation,
+            newMemberPersonality || 'Caring'
+        );
+    } catch (e) {
+        console.warn('Avatar generation failed, using fallback avatar.', e);
+    } finally {
+        setIsLoading(false);
+    }
+
     const newId = `f_${Date.now()}`;
     const newMember: RelationFolder = {
       info: {
@@ -305,7 +332,7 @@ export default function App() {
         relationship: newMemberRelation,
         backwardRelationship: 'Relative',
         personality: newMemberPersonality || 'Caring',
-        photo: `https://ui-avatars.com/api/?name=${newMemberName}&background=random`
+        photo
       },
       chat: [],
       lastMessageTime: Date.now(),
@@ -359,6 +386,18 @@ export default function App() {
     });
     setEditingMemberId(null);
   }
+
+  const handleSaveApiKey = (key: string) => {
+    const trimmed = key.trim();
+    if (!trimmed) return;
+    setUserApiKey(trimmed);
+    setUserApiKeyState(trimmed);
+  };
+
+  const handleClearApiKey = () => {
+    clearUserApiKey();
+    setUserApiKeyState('');
+  };
 
   /**
    * Parses free-text input (e.g. "Iron pill daily at 10am") into reminders
@@ -493,6 +532,9 @@ export default function App() {
           <ProfileView
             profile={profile}
             onResetDemo={reloadDemo}
+            apiKeyConfigured={!!userApiKey}
+            onSaveApiKey={handleSaveApiKey}
+            onClearApiKey={handleClearApiKey}
           />
         )}
       </div>

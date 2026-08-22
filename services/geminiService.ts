@@ -1,26 +1,60 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
+import { getFallbackAvatarUrl } from '../lib/utils';
+
 // --- Client Management ---
 
 // Vite exposes VITE_*-prefixed variables from .env.local via import.meta.env.
 const ENV_API_KEY = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined) ?? '';
 
+const USER_KEY_STORAGE = 'mm_gemini_api_key';
+
+/** API key entered by the user in the Profile screen (stored locally, takes priority over the build-time key). */
+export const getUserApiKey = (): string => {
+  try {
+    return localStorage.getItem(USER_KEY_STORAGE)?.trim() || '';
+  } catch {
+    return '';
+  }
+};
+
+export const setUserApiKey = (key: string) => {
+  try {
+    localStorage.setItem(USER_KEY_STORAGE, key.trim());
+  } catch {
+    // Storage unavailable; the key will not persist for this session.
+  }
+};
+
+export const clearUserApiKey = () => {
+  try {
+    localStorage.removeItem(USER_KEY_STORAGE);
+  } catch {
+    // Ignore.
+  }
+};
+
+let cachedKey = '';
 let cachedClient: GoogleGenAI | null = null;
 
 const getAiClient = (): GoogleGenAI => {
-  if (cachedClient) return cachedClient;
+  // A user-entered key wins so it can override a stale build-time key without a rebuild.
+  const apiKey = getUserApiKey() || ENV_API_KEY;
 
-  const apiKey = ENV_API_KEY;
+  if (cachedClient && cachedKey === apiKey) return cachedClient;
+
   if (!apiKey) {
     console.warn(
       '[MediMitra] GEMINI API key is not set. AI features will fail until you add ' +
-      'VITE_GEMINI_API_KEY to .env.local (see .env.example).'
+      'VITE_GEMINI_API_KEY to .env.local (see .env.example) or enter a key in your Profile.'
     );
     // Return a dummy client to prevent immediate crash; calls will fail gracefully in try-catches.
+    cachedKey = 'dummy';
     cachedClient = new GoogleGenAI({ apiKey: 'dummy' });
     return cachedClient;
   }
 
+  cachedKey = apiKey;
   cachedClient = new GoogleGenAI({ apiKey });
   return cachedClient;
 };
@@ -85,10 +119,10 @@ export const generateAvatar = async (
     for (const part of response.candidates?.[0]?.content?.parts || []) {
       if (part.inlineData) return `data:image/png;base64,${part.inlineData.data}`;
     }
-    return `https://ui-avatars.com/api/?name=${name}&background=random`; // Fallback
+    return getFallbackAvatarUrl(name); // Fallback
   } catch (e) {
     console.error("Avatar Gen Error", e);
-    return `https://ui-avatars.com/api/?name=${name}&background=random`;
+    return getFallbackAvatarUrl(name);
   }
 };
 
@@ -157,18 +191,17 @@ export const generatePersonaChatReply = async (
     }
 };
 
-export const generatePersonaVideo = async (prompt: string, imageBase64OrUrl: string) => {
-    // Note: In a real implementation with Veo, we would use the image input.
-    // However, Veo preview strictly requires specific access or might be slow for this demo.
-    // We will simulate a wait and return a placebo or use text-to-video if available,
-    // but for this specific "Build" environment, we might just return the logic.
-    
-    // Returning a mock delay to simulate generation for the UI experience
-    await new Promise(r => setTimeout(r, 2000));
-    return ""; // In a real app, this would be the video URL.
-}
-
-export const chatHealthAssistant = async (input: string) => {
-    // Placeholder for general health assistant if needed
-    return "I am your health assistant.";
+/**
+ * Persona video generation.
+ *
+ * PENDING FEATURE: real Veo (text/image-to-video) generation requires a
+ * Google AI Studio project with Veo access. Until that is wired up this
+ * returns null so the UI can show an honest "unavailable" message instead
+ * of writing an empty videoUrl back into the message (the old behaviour,
+ * which left users with a fake spinner and a permanently broken message).
+ */
+export const generatePersonaVideo = async (_prompt: string, _imageBase64OrUrl: string): Promise<string | null> => {
+    await new Promise(r => setTimeout(r, 500));
+    console.warn('[MediMitra] generatePersonaVideo is not implemented yet — Veo API access required.');
+    return null;
 }
