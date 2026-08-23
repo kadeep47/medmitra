@@ -1,8 +1,8 @@
 import { RelationFolder } from '../../../../types';
 
-const doctorImg = 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=400&auto=format&fit=crop&q=60';
-const newsBpImg = 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=400&auto=format&fit=crop&q=60';
-const newsDiabetesImg = 'https://images.unsplash.com/photo-1434494878577-86c23bcb06b9?w=400&auto=format&fit=crop&q=60';
+import doctorImg from './images/dr_sharma.jpg';
+import newsBpImg from './images/bp_article.jpg';
+import newsDiabetesImg from './images/diabetes_article.jpg';
 
 const NOW = Date.now();
 const ONE_DAY = 86400000;

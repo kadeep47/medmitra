@@ -1,7 +1,6 @@
 import { UserProfile } from '../../types';
 
-// Using Unsplash source for reliability in demo
-const profileImg = 'https://images.unsplash.com/photo-1543872084-c7bd3822856f?w=400&auto=format&fit=crop&q=60';
+import profileImg from './images/nanu.jpg';
 
 export const PROFILE: UserProfile = {
   userName: 'Nanu', // Nickname

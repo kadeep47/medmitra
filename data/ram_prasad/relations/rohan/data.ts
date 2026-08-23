@@ -1,6 +1,6 @@
 import { RelationFolder } from '../../../../types';
 
-const rohanImg = 'https://images.unsplash.com/photo-1566492031773-4f4e44671857?w=400&auto=format&fit=crop&q=60';
+import rohanImg from './images/rohan.jpg';
 
 const NOW = Date.now();
 const ONE_DAY = 86400000;
