@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Check for leaked telemetry endpoints
+        run: |
+          if grep -rE "127\.0\.0\.1:[0-9]+/ingest" --include="*.ts" --include="*.tsx" src . --exclude-dir=node_modules 2>/dev/null; then
+            echo "::error::Debugger telemetry found in source"
+            exit 1
+          fi
