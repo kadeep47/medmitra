@@ -8,6 +8,16 @@ Format: Keep-a-Changelog-ish, newest first. Commit hashes refer to this repo's `
 
 ---
 
+## 2026-12-23
+### Added
+- Tracking files and checks: prompt log, decision log, changelog, `GEMINI.md`, repo-check scripts, CI workflow and PR template.
+
+## 2026-12-10
+### Added
+- `AGENTS.md` and `CLAUDE.md` with rules for AI agents.
+
+---
+
 ## [0.1.0] — 2026-08-26 — "Repair & Foundation" release
 
 Starting point: commit `61f4ccd` ("Fix multiple issues: React version conflict,
