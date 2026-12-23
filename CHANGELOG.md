@@ -12,6 +12,10 @@ Format: Keep-a-Changelog-ish, newest first. Commit hashes refer to this repo's `
 ### Added
 - Tracking files and checks: prompt log, decision log, changelog, `GEMINI.md`, repo-check scripts, CI workflow and PR template.
 
+### Fixed
+- `README.md` and `CHANGELOG.md` linked to `ANALYSIS.md`, which is not in the repo.
+- `.gitignore` did not cover `.env` files (only `*.local`).
+
 ## 2026-12-10
 ### Added
 - `AGENTS.md` and `CLAUDE.md` with rules for AI agents.
@@ -21,9 +25,9 @@ Format: Keep-a-Changelog-ish, newest first. Commit hashes refer to this repo's `
 ## [0.1.0] — 2026-08-26 — "Repair & Foundation" release
 
 Starting point: commit `61f4ccd` ("Fix multiple issues: React version conflict,
-API key access…"), audited in [ANALYSIS.md](ANALYSIS.md). At audit time the repo
+API key access…"), audited in a separate review (not kept in this repo). At audit time the repo
 **could not be installed or built at all**, shipped debugger telemetry, and had
-several dead/broken features. Every finding in ANALYSIS.md has been addressed
+several dead/broken features. Every finding in that review has been addressed
 unless listed under *Remaining work* below.
 
 ### 4103fa3 — fix(deps): repair broken dependency manifest and standardize env config

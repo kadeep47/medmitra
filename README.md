@@ -98,8 +98,7 @@ never stale.
 - Profile fields are display-only (no editing UI yet)
 - No ESLint config yet; CI runs typecheck + tests + build
 
-See [CHANGELOG.md](CHANGELOG.md) for the full repair/feature history and
-[ANALYSIS.md](ANALYSIS.md) for the original audit this work was based on.
+See [CHANGELOG.md](CHANGELOG.md) for the full repair/feature history.
 
 ## Troubleshooting
 
