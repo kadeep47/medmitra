@@ -34,3 +34,4 @@ A senior-friendly medicine and lifestyle reminder app: a client-only React SPA (
 4. Demo data stays fictional. Never add real patients' names, medicines or health data.
 5. Keep the UI readable for older users: large text, high contrast, simple flows. Screenshots (desktop + phone) in PRs for visual changes.
 6. Branch per change named `<type>/<YYYY-MM-DD>_main/<short-description>`, PR into `main`.
+7. Track everything in git (shared `guides/project-memory.md`): prompts in `docs/prompts/`, decisions and rejections in `docs/decisions.md`, every change and fix in `CHANGELOG.md`. Start from the last handoff; run `bash scripts/check-tracking.sh origin/main` before finishing.
