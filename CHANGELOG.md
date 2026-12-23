@@ -13,6 +13,7 @@ Format: Keep-a-Changelog-ish, newest first. Commit hashes refer to this repo's `
 - Tracking files and checks: prompt log, decision log, changelog, `GEMINI.md`, repo-check scripts, CI workflow and PR template.
 
 ### Fixed
+- CI: the branch name reaches `check-branch-name.sh` through an environment variable instead of being written into the shell command, so a crafted branch name can't run code. The check also accepts `master`, and `check-tracking.sh` is executable.
 - `README.md` and `CHANGELOG.md` linked to `ANALYSIS.md`, which is not in the repo.
 - `.gitignore` did not cover `.env` files (only `*.local`).
 
