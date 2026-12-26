@@ -13,7 +13,7 @@ Format: Keep-a-Changelog-ish, newest first. Commit hashes refer to this repo's `
 - Real messages to family: a phone number per person, a message window with an optional list of today's medicines, WhatsApp and call buttons.
 - Add a reminder without AI, and remove one.
 - Your own emergency contact, and a 112 button.
-- 36 browser tests that open every tab and window, with accessibility checks. CI runs them, and fails on serious known package problems.
+- 36 browser tests that open every tab and window, with accessibility checks. CI runs them, and fails on serious known package problems. It can also be started by hand.
 
 ### Fixed
 - "AI chat" in the Family tab did nothing.
