@@ -3,20 +3,20 @@ import React, { useState } from 'react';
 export const Avatar = ({ src, name, size = "md" }: { src?: string, name: string, size?: "sm"|"md"|"lg"|"xl" }) => {
   const [imgError, setImgError] = useState(false);
   const dims = { sm: "w-8 h-8", md: "w-12 h-12", lg: "w-16 h-16", xl: "w-24 h-24" };
-  const initials = name ? name.substring(0, 2).toUpperCase() : "?";
+  const initials = name.trim().split(/\s+/).slice(0, 2).map(w => Array.from(w)[0]).join("").toUpperCase() || "?";
   
   return (
-    <div className={`${dims[size]} rounded-full flex-shrink-0 bg-slate-200 overflow-hidden border border-slate-300 flex items-center justify-center relative`}>
+    <span className={`${dims[size]} rounded-full flex-shrink-0 bg-slate-200 overflow-hidden border border-slate-300 flex items-center justify-center relative`}>
       {src && !imgError ? (
         <img 
             src={src} 
-            alt={name} 
+            alt="" 
             className="w-full h-full object-cover" 
             onError={() => setImgError(true)}
         />
       ) : (
-        <span className="text-slate-500 font-bold">{initials}</span>
+        <span aria-hidden="true" className="text-slate-700 font-bold">{initials}</span>
       )}
-    </div>
+    </span>
   );
 };

@@ -36,6 +36,12 @@ describe('buildPersonaInstruction', () => {
 });
 
 it('a failed reply does not pretend the message was understood', () => {
-  expect(aiUnavailableText('Aarav')).toMatch(/AI/);
-  expect(aiUnavailableText('Aarav')).toMatch(/Aarav has not seen/);
+  expect(aiUnavailableText('Aarav', true)).toMatch(/AI/);
+  expect(aiUnavailableText('Aarav', true)).toMatch(/Aarav has not seen/);
+});
+
+it('says how to turn the AI on when there is no key', () => {
+  expect(aiUnavailableText('Aarav', false)).toContain('Profile');
+  expect(aiUnavailableText('Aarav', true)).not.toContain('Profile');
+  for (const key of [true, false]) expect(aiUnavailableText('Aarav', key)).toContain('has not seen your message');
 });

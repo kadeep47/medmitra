@@ -10,7 +10,7 @@ export const PRIYA_DATA: RelationFolder = {
   info: {
     id: 'f3',
     name: 'Priya',
-    age: '28',
+    age: '36',
     relationship: 'Daughter-in-law',
     backwardRelationship: 'Father-in-law',
     personality: 'Kind, supportive, traditional yet modern, cheerful.',

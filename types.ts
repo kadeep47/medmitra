@@ -8,13 +8,14 @@ export interface RelationInfo {
   relationship: string; // What they are to the user (e.g., Grandson)
   backwardRelationship: string; // What the user is to them (e.g., Grandfather)
   personality: string;
-  photo: string; // Path to asset
+  photo: string; // Path to asset, or '' to show initials
+  phone?: string; // Full number, e.g. +12025550123
 }
 
 export interface Message {
   id: string;
   senderId: string; // 'user' or RelationInfo.id or 'system'
-  type: 'text' | 'video' | 'image' | 'audio';
+  type: 'text' | 'video' | 'image' | 'audio'; // Only text is created now
   content: string; // Text content or URL
   timestamp: number;
   isRead: boolean;

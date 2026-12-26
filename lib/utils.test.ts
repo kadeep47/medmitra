@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { generateAdherenceHistory, toLocalDateString } from '../data/ram_prasad/adherence';
-import { escapeCsvField, getFallbackAvatarUrl } from './utils';
+import { escapeCsvField, formatWhen } from './utils';
 
 describe('escapeCsvField', () => {
   it('leaves simple values untouched', () => {
@@ -23,22 +23,10 @@ describe('escapeCsvField', () => {
   });
 });
 
-describe('getFallbackAvatarUrl', () => {
-  it('URL-encodes the name parameter', () => {
-    expect(getFallbackAvatarUrl('Ram Prasad')).toBe(
-      'https://ui-avatars.com/api/?name=Ram%20Prasad&background=random'
-    );
-  });
-
-  it('handles special characters safely', () => {
-    expect(getFallbackAvatarUrl('Dr. Sharma & Sons')).toBe(
-      'https://ui-avatars.com/api/?name=Dr.%20Sharma%20%26%20Sons&background=random'
-    );
-  });
-
-  it('falls back to ? for empty names', () => {
-    expect(getFallbackAvatarUrl('   ')).toContain('name=%3F');
-  });
+it('formatWhen shows a date for older messages, so they do not look new', () => {
+  const now = new Date(2026, 11, 28, 12, 0);
+  expect(formatWhen(new Date(2026, 11, 28, 9, 5).getTime(), now)).toMatch(/9:05|09:05/);
+  expect(formatWhen(new Date(2026, 11, 20, 9, 5).getTime(), now)).toContain('20');
 });
 
 describe('generateAdherenceHistory', () => {

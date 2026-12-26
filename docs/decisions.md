@@ -2,6 +2,23 @@
 
 Append-only, newest first. Features added, changed, rejected or removed, pivots and design choices. Read this before proposing a feature. To reverse a decision, add a new entry; don't edit the old one.
 
+## 2026-12-26: Checks run on the owner's Mac, not on GitHub
+- **Status:** changed
+- **Context:** the shared rule book switched off GitHub Actions in every repo, because they share one small allowance.
+- **Decision and why:** `scripts/push.sh` runs every check before pushing. `ci.yml` is kept up to date but stays off.
+- **Revisit when:** the rule book changes, or other people start contributing.
+
+## 2026-12-26: Real family messages go through WhatsApp, and the user presses send
+- **Status:** added
+- **Options considered:** accounts and a chat server; an SMS or WhatsApp business service; opening WhatsApp with the text filled in.
+- **Decision and why:** the last one works today, needs no server, and keeps health data on the device until the user chooses to share it.
+- **Revisit when:** a trial shows families need automatic missed-dose alerts.
+
+## 2026-12-26: No AI pictures or videos of family
+- **Status:** removed
+- **Context:** adding a person made an AI portrait and sent their name, age and personality to Google or ui-avatars.com.
+- **Decision and why:** a made-up face for a real relative is confusing next to real messages. Initials need no internet.
+
 ## 2026-12-26: No migration for schedules and dates saved before alarms existed
 - **Status:** rejected
 - **Context:** CodeRabbit suggested asking users to reconfirm old schedules, because the app used to guess 09:00 and "Daily", and to handle old UTC dates.
