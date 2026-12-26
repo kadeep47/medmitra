@@ -3,13 +3,12 @@ import { UserData, Reminder } from '../types';
 // Import Ram Prasad's Data Folders
 import { PROFILE } from '../data/ram_prasad/profile';
 import { MEDICATIONS } from '../data/ram_prasad/medications';
-import { generateAdherenceHistory } from '../data/ram_prasad/adherence';
+import { generateAdherenceHistory, toLocalDateString } from '../data/ram_prasad/adherence';
 
 // Import Relations
 import { AARAV_DATA } from '../data/ram_prasad/relations/aarav/data';
 import { ROHAN_DATA } from '../data/ram_prasad/relations/rohan/data';
 import { PRIYA_DATA } from '../data/ram_prasad/relations/priya/data';
-import { DR_SHARMA_DATA } from '../data/ram_prasad/relations/dr_sharma/data';
 
 const STORAGE_KEY_PREFIX = 'mm_user_';
 // Increment this version to force a reset of local storage on client devices
@@ -62,7 +61,7 @@ export class Repository {
 
     // 2. If new user "ram_prasad" or version mismatch, seed from static demo data.
     if (this.userId === 'ram_prasad') {
-      const today = new Date().toISOString().split('T')[0];
+      const today = toLocalDateString();
 
       const medsWithHistory: Reminder[] = MEDICATIONS.map(m => {
         const history = generateAdherenceHistory(`${this.userId}:${m.id}`);
@@ -83,8 +82,7 @@ export class Repository {
         relations: {
           [AARAV_DATA.info.id]: AARAV_DATA,
           [ROHAN_DATA.info.id]: ROHAN_DATA,
-          [PRIYA_DATA.info.id]: PRIYA_DATA,
-          [DR_SHARMA_DATA.info.id]: DR_SHARMA_DATA
+          [PRIYA_DATA.info.id]: PRIYA_DATA
         },
         meta: {
           demoMode: true,

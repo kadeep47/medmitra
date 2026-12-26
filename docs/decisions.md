@@ -2,6 +2,26 @@
 
 Append-only, newest first. Features added, changed, rejected or removed, pivots and design choices. Read this before proposing a feature. To reverse a decision, add a new entry; don't edit the old one.
 
+## 2026-12-26: The AI is open about being an AI
+- **Status:** changed
+- **Context:** the prompt said "Never say you are an AI. Stay in character completely", including for a family doctor.
+- **Decision and why:** every AI chat and message is labelled, and the AI must say so when asked. An older person deciding about medicine should know who they are talking to.
+
+## 2026-12-26: No imitation doctors
+- **Status:** removed
+- **Decision and why:** someone could act on made-up medical advice. Contacts with a medical role can't be chatted with, and the demo doctor is gone.
+
+## 2026-12-26: Alarms never guess
+- **Status:** added
+- **Options considered:** treat unknown wording as daily; ask the AI to interpret it; give no alarm and say so.
+- **Decision and why:** no alarm, with a clear note. Some medicines are weekly, and a daily alarm for one could cause an overdose.
+
+## 2026-12-26: Reminders without a server
+- **Status:** added
+- **Options considered:** push notifications (needs a server and stores health data there), a native app, or alerts while open plus a calendar file.
+- **Decision and why:** the last one works today and keeps health data on the device.
+- **Revisit when:** there is a trial with real users, who will need alarms that ring when the app is closed.
+
 ## 2026-08-24: Tailwind is built at build time, not loaded from the Play CDN
 - **Status:** changed
 - **Context:** Commit `2af45ff`.

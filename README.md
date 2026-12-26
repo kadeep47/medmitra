@@ -6,11 +6,14 @@ Built as a client-only React SPA (Google AI Studio scaffold) using the Gemini AP
 
 ## Features
 
-- **Medication & habit reminders** with daily taken/skipped tracking and undo
+- **Medication & habit reminders** that show, ring and send a notification while the
+  app is open, with Taken, Skip and "Remind me in 10 minutes"
+- **Add to my calendar** — an `.ics` file with repeating alarms, for when the app is closed
+- **Daily tracking** of taken/skipped doses, with undo
 - **AI schedule parsing** — type "Iron pill daily at 10am" and Gemini turns it
   into structured reminders (`parseSchedule`)
-- **Family persona chats** — AI replies in the voice of family members / your
-  doctor, using conversation history (`generatePersonaChatReply`)
+- **Family-style AI chats** — replies in a warm style, clearly labelled as AI. The AI
+  is told to say so when asked, not to give medical advice, and never to imitate a doctor
 - **Adherence statistics** — 7-day and 30-day charts (Recharts) + CSV export
 - **Demo mode** — seeded demo user (`ram_prasad`) with relative-date history so
   charts always show data; state persists in `localStorage`
@@ -93,7 +96,13 @@ never stale.
 
 - `generatePersonaVideo` is stubbed — real Veo integration needs an allowlisted
   AI Studio project (the UI shows an honest "unavailable" message)
-- Search, voice/video-call buttons in chat headers are decorative
+- **Reminders ring only while the app is open.** Phones may pause a tab in the background.
+  Ringing when it is closed needs a push server or a native app; until then use the calendar file
+- Alarms work for "Daily" and named weekdays only. Anything else ("Weekly", "every 2 days")
+  shows "No alarm" instead of guessing
+- A reminder just before midnight stops at midnight
+- Real family members can't connect; the chats are AI only
+- Search in the chat list is decorative
 - Image/audio message composition is render-only (no composer yet)
 - Profile fields are display-only (no editing UI yet)
 - No ESLint config yet; CI runs typecheck + tests + build

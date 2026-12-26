@@ -44,6 +44,7 @@ export interface Reminder {
   history: { date: string; status: 'taken' | 'skipped' }[];
   lastActionDate?: string; 
   lastActionStatus?: 'taken' | 'skipped';
+  createdAt?: number; // Doses planned before this moment don't alert
 }
 
 export interface MedicalProfile {

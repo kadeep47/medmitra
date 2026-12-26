@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
+import { buildPersonaInstruction, isClinician } from '../lib/persona';
 import { getFallbackAvatarUrl } from '../lib/utils';
 
 // --- Client Management ---
@@ -67,11 +68,11 @@ const scheduleSchema = {
     properties: {
       name: { type: Type.STRING, description: "Name of the medicine or activity" },
       time: { type: Type.STRING, description: "Time in HH:mm 24-hour format" },
-      frequency: { type: Type.STRING, description: "Frequency (e.g., Daily)" },
+      frequency: { type: Type.STRING, description: 'Exactly "Daily", or weekday names such as "Monday, Thursday". Otherwise the user\'s own words. "Not specified" if they did not say.' },
       instructions: { type: Type.STRING, description: "Instructions" },
       type: { type: Type.STRING, enum: ["medicine", "lifestyle"] },
     },
-    required: ["name", "time", "type"],
+    required: ["name", "time", "frequency", "type"],
   },
 };
 
@@ -80,7 +81,7 @@ export const parseSchedule = async (input: string) => {
     const ai = getAiClient();
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
-      contents: `Parse into JSON. Current Time: ${new Date().toLocaleString()}. Input: "${input}"`,
+      contents: `Parse into JSON. Use one entry for each time of day. If no time is given, set time to "unknown". Current Time: ${new Date().toLocaleString()}. Input: "${input}"`,
       config: {
         responseMimeType: "application/json",
         responseSchema: scheduleSchema,
@@ -126,69 +127,23 @@ export const generateAvatar = async (
   }
 };
 
-export const generatePersonaMessage = async (
-  reminderName: string,
-  memberName: string,
-  relationship: string,
-  personality: string
-) => {
-  try {
-    const ai = getAiClient();
-    const isDoctor = relationship.toLowerCase().includes('doctor');
-    
-    let prompt = "";
-    if (isDoctor) {
-        prompt = `You are Dr. ${memberName}. Write a short, professional but caring message reminding the patient to take "${reminderName}". Include a brief (5-8 words) mention of the medical advantage of adherence or a recent health fact related to it.`;
-    } else {
-        prompt = `You are acting as ${memberName}, who is the ${relationship} of the user.
-        Personality traits: ${personality}.
-        Task: Write a very short (1 sentence), WhatsApp-style message reminding the user to take/do "${reminderName}".
-        Language: Mix English with some Hindi words (Hinglish) if appropriate for an Indian family context.
-        Do not give medical advice. Be emotional and personal based on the traits.`;
-    }
-
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: prompt,
-    });
-    return response.text?.trim();
-  } catch (error) {
-    return `Please take your ${reminderName}`;
-  }
-};
-
+/** Replies as an openly labelled AI. Throws on failure so the caller can say so, instead of faking a reply. */
 export const generatePersonaChatReply = async (
     userMessage: string,
     history: any[],
     memberName: string,
     relationship: string,
     personality: string
-) => {
-    try {
-        const ai = getAiClient();
-        const systemInstruction = `You are ${memberName}, the ${relationship} of the user (Ram Prasad/Nanu).
-        Your personality is: ${personality}.
-        Context: This is a private chat between you and the user in a medicine reminder app.
-        Goal: Reply to the user's message naturally. Keep it relatively short (WhatsApp style).
-        Cultural Context: Indian family setting. Use Hinglish if appropriate for the persona.
-        Constraint: Never say you are an AI. Stay in character completely.
-        `;
-
-        const chat = ai.chats.create({
-            model: "gemini-2.5-flash",
-            config: {
-                systemInstruction: systemInstruction,
-            },
-            history: history || []
-        });
-
-        const result = await chat.sendMessage({ message: userMessage });
-        const replyText = result.text || "Ok, I understand.";
-        return replyText;
-    } catch (error) {
-        console.error("generatePersonaChatReply error:", error);
-        return "Ok, I understand.";
-    }
+): Promise<string> => {
+    if (isClinician(memberName, relationship)) throw new Error('MediMitra does not imitate medical staff.');
+    const chat = getAiClient().chats.create({
+        model: "gemini-2.5-flash",
+        config: { systemInstruction: buildPersonaInstruction(memberName, relationship, personality) },
+        history: history || []
+    });
+    const result = await chat.sendMessage({ message: userMessage });
+    if (!result.text) throw new Error('Empty AI reply');
+    return result.text;
 };
 
 /**
