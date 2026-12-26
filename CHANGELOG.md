@@ -8,6 +8,25 @@ Format: Keep-a-Changelog-ish, newest first. Commit hashes refer to this repo's `
 
 ---
 
+## 2026-12-26
+### Added
+- Reminders now alert: a large on-screen card, a sound, and a system notification while the app is open, with Taken, Skip and a 10-minute snooze.
+- "Add to my calendar" exports repeating alarms for when the app is closed.
+- Notes on each reminder that is late, snoozed, has no alarm, or needs several times a day.
+
+### Changed
+- The AI says it is an AI. Its instructions used to say "Never say you are an AI". Chats, messages and the chat list are now labelled, and the AI must not give medical advice.
+- Failed AI replies say so. They used to answer "Ok, I understand."
+
+### Removed
+- The demo doctor chat, and chatting with any contact who has a medical role.
+- `generatePersonaMessage`, which was unused and wrote messages as a doctor.
+- Phone and video icons in the chat header, which did nothing.
+
+### Fixed
+- "Today" used the UTC date, so before 05:30 in India a dose was saved under the day before.
+- A reminder with an unclear time was silently set to 09:00, and one without a frequency was set to daily. The first is now refused and the second gets no alarm.
+
 ## 2026-12-23
 ### Added
 - Tracking files and checks: prompt log, decision log, changelog, `GEMINI.md`, repo-check scripts, CI workflow and PR template.

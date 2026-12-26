@@ -4,8 +4,14 @@ import { BarChart2, Loader2, MessageCircle, Pill, Trash2, User, Users } from 'lu
 import { Message, RelationFolder, RelationInfo, Reminder, UserData } from './types';
 
 import { clearUserApiKey, generateAvatar, generatePersonaChatReply, generatePersonaVideo, getUserApiKey, parseSchedule, setUserApiKey } from './services/geminiService';
+import { toLocalDateString } from './data/ram_prasad/adherence';
+import { buildCalendar } from './lib/calendar';
+import { aiUnavailableText } from './lib/persona';
+import { toReminders } from './lib/reminders';
+import { useReminders } from './lib/useReminders';
 import { getFallbackAvatarUrl } from './lib/utils';
 
+import { alertStatus, enableAlerts } from './services/alerts';
 import { nanuRepo } from './services/repository';
 import { escapeCsvField } from './lib/utils';
 
@@ -15,8 +21,11 @@ import { ChatsView } from './components/ChatsView';
 import { ChatDetailView } from './components/ChatDetailView';
 import { FamilyView } from './components/FamilyView';
 import { MedsView } from './components/MedsView';
+import { ReminderAlert } from './components/ReminderAlert';
 import { StatsView } from './components/StatsView';
 import { ProfileView } from './components/ProfileView';
+
+const NO_REMINDERS: Reminder[] = [];
 
 type Tab = 'chats' | 'family' | 'meds' | 'stats' | 'profile';
 
@@ -45,6 +54,10 @@ export default function App() {
 
   // Profile API key management
   const [userApiKey, setUserApiKeyState] = useState<string>(() => getUserApiKey());
+
+  // Reminder alerts
+  const [alerts, setAlerts] = useState(alertStatus);
+  const { now, due, doseStates, snooze } = useReminders(data?.medications ?? NO_REMINDERS);
 
   // --- Initialization ---
 
@@ -189,7 +202,7 @@ export default function App() {
             id: (Date.now() + 1).toString(),
             senderId: relation.info.id,
             type: 'text',
-            content: replyText || "👍",
+            content: replyText,
             timestamp: Date.now(),
             // The user is viewing this chat right now, so the reply is read immediately.
             isRead: true
@@ -218,9 +231,9 @@ export default function App() {
         // Add a fallback message to show the user something went wrong
         const errorMsg: Message = {
             id: (Date.now() + 2).toString(),
-            senderId: relation.info.id,
+            senderId: 'system',
             type: 'text',
-            content: "Sorry, I'm having trouble responding right now. Please try again.",
+            content: aiUnavailableText(relation.info.name),
             timestamp: Date.now(),
             isRead: false
         };
@@ -242,7 +255,7 @@ export default function App() {
   };
 
   const handleMedAction = (id: string, action: 'taken' | 'skipped') => {
-      const today = new Date().toISOString().split('T')[0];
+      const today = toLocalDateString();
       setData(prev => {
           if (!prev) return null;
           return {
@@ -258,7 +271,7 @@ export default function App() {
   };
 
   const handleMedUndo = (id: string) => {
-      const today = new Date().toISOString().split('T')[0];
+      const today = toLocalDateString();
       setData(prev => {
           if (!prev) return null;
           return {
@@ -407,20 +420,33 @@ export default function App() {
     const parsed = await parseSchedule(input); // alerts + returns [] on failure
     if (!Array.isArray(parsed) || parsed.length === 0) return false;
 
-    setData(prev => {
-      if (!prev) return null;
-      const newReminders: Reminder[] = parsed.map((item: any, i: number) => ({
-        id: `r_${Date.now()}_${i}`,
-        name: String(item?.name ?? 'Untitled reminder'),
-        time: /^\d{2}:\d{2}$/.test(String(item?.time)) ? String(item.time) : '09:00',
-        frequency: String(item?.frequency ?? 'Daily'),
-        instructions: item?.instructions ? String(item.instructions) : undefined,
-        type: item?.type === 'lifestyle' ? 'lifestyle' : 'medicine',
-        history: []
-      }));
-      return { ...prev, medications: [...prev.medications, ...newReminders] };
-    });
+    const { reminders, rejected } = toReminders(parsed, new Date());
+    if (rejected.length > 0) {
+      alert(`Please add a clear time for: ${rejected.join(', ')}. For example "Iron pill daily at 10am".`);
+    }
+    if (reminders.length === 0) return false;
+    setData(prev => prev && { ...prev, medications: [...prev.medications, ...reminders] });
     return true;
+  };
+
+  const downloadFile = (content: string, type: string, filename: string) => {
+    const url = URL.createObjectURL(new Blob([content], { type }));
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleAddToCalendar = () => {
+    const { text, count } = buildCalendar(medications, new Date());
+    if (count === 0) {
+      alert('There are no daily or named-day reminders to add yet.');
+      return;
+    }
+    downloadFile(text, 'text/calendar;charset=utf-8;', 'medimitra_reminders.ics');
   };
 
   const generateCSV = () => {
@@ -431,15 +457,7 @@ export default function App() {
         rows.push(`${h.date},${escapeCsvField(med.name)},${h.status}`);
       });
     });
-    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.setAttribute("href", url);
-    link.setAttribute("download", "medimitra_history.csv");
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadFile(rows.join('\n'), 'text/csv;charset=utf-8;', 'medimitra_history.csv');
   };
 
   return (
@@ -489,6 +507,8 @@ export default function App() {
           </Modal>
       )}
 
+      <ReminderAlert due={due} onAction={handleMedAction} onSnooze={snooze} />
+
       <div className="flex-1 overflow-hidden relative">
         {activeTab === 'chats' && (
           selectedFolder ? (
@@ -517,6 +537,11 @@ export default function App() {
         {activeTab === 'meds' && (
           <MedsView
             medications={medications}
+            doseStates={doseStates}
+            today={toLocalDateString(now)}
+            alerts={alerts}
+            onEnableAlerts={async () => setAlerts(await enableAlerts())}
+            onAddToCalendar={handleAddToCalendar}
             onMedAction={handleMedAction}
             onMedUndo={handleMedUndo}
             onAddSchedule={handleAddSchedule}

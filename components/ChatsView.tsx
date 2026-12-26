@@ -1,6 +1,7 @@
 import { Camera, MoreVertical, Search, Stethoscope, Users, Video } from 'lucide-react';
 
 import { RelationFolder } from '../types';
+import { isClinician } from '../lib/persona';
 import { Avatar } from './Avatar';
 
 interface ChatsViewProps {
@@ -31,7 +32,7 @@ export const ChatsView = ({ relations, onOpenChat, onGoToFamily }: ChatsViewProp
          .map(folder => {
             const { info, chat, unreadCount } = folder;
             const lastMsg = chat[chat.length - 1];
-            const isDoctor = info.relationship.toLowerCase().includes('doctor');
+            const isDoctor = isClinician(info.name, info.relationship);
 
             return (
                 <div key={info.id} onClick={() => onOpenChat(info.id)} className="flex items-center p-4 border-b border-slate-100 hover:bg-slate-50 cursor-pointer transition-colors active:bg-slate-100">
@@ -40,6 +41,7 @@ export const ChatsView = ({ relations, onOpenChat, onGoToFamily }: ChatsViewProp
                         <div className="flex justify-between items-baseline">
                             <h3 className="font-bold text-slate-800 text-lg flex items-center">
                                 {info.name}
+                                <span className="ml-2 text-xs font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">AI</span>
                                 {isDoctor && <Stethoscope className="w-4 h-4 ml-1 text-blue-500" />}
                             </h3>
                             <span className="text-xs text-slate-500">

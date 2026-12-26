@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BarChart2, Download } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
+import { toLocalDateString } from '../data/ram_prasad/adherence';
 import { Reminder } from '../types';
 
 interface StatsViewProps {
@@ -21,7 +22,7 @@ export const StatsView = ({ medications, onExportCSV }: StatsViewProps) => {
         const last7Days = Array.from({length: 7}, (_, i) => {
             const d = new Date();
             d.setDate(d.getDate() - (6 - i));
-            return d.toISOString().split('T')[0];
+            return toLocalDateString(d);
         });
 
         chartData = last7Days.map(date => {
@@ -35,7 +36,7 @@ export const StatsView = ({ medications, onExportCSV }: StatsViewProps) => {
         const last30Days = Array.from({length: 30}, (_, i) => {
             const d = new Date();
             d.setDate(d.getDate() - (29 - i));
-            return d.toISOString().split('T')[0];
+            return toLocalDateString(d);
         });
         chartData = last30Days.map(date => {
             const dayRecs = historyFlat.filter(h => h.date === date);

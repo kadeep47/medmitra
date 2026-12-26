@@ -21,7 +21,7 @@ export const FamilyView = ({ members, onOpenChat, onEditMember, onAddMember }: F
                   <h3 className="font-bold mt-2 text-lg">{f.info.name} <span className="text-slate-400 text-sm font-normal">({f.info.age})</span></h3>
                   <p className="text-emerald-600 text-sm font-medium">{f.info.relationship}</p>
                   <p className="text-xs text-slate-500 mt-1 line-clamp-2 italic min-h-[2.5em]">"{f.info.personality}"</p>
-                  <button onClick={() => onOpenChat(f.info.id)} className="mt-3 text-xs bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full font-bold">Chat</button>
+                  <button onClick={() => onOpenChat(f.info.id)} className="mt-3 text-xs bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full font-bold">AI chat</button>
               </div>
           ))}
         </div>

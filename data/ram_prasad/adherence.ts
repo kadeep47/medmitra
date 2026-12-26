@@ -35,7 +35,7 @@ export const generateAdherenceHistory = (seedKey: string, days = 30): AdherenceE
   for (let dayOffset = days; dayOffset >= 1; dayOffset--) {
     const d = new Date();
     d.setDate(d.getDate() - dayOffset);
-    const dateStr = d.toISOString().split('T')[0];
+    const dateStr = toLocalDateString(d);
     const status: 'taken' | 'skipped' = nextRandom() < 0.85 ? 'taken' : 'skipped';
     entries.push({ date: dateStr, status });
   }
