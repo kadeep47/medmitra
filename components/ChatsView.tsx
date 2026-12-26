@@ -1,7 +1,8 @@
-import { Camera, MoreVertical, Search, Stethoscope, Users, Video } from 'lucide-react';
+import { Stethoscope, Users } from 'lucide-react';
 
 import { RelationFolder } from '../types';
 import { isClinician } from '../lib/persona';
+import { formatWhen } from '../lib/utils';
 import { Avatar } from './Avatar';
 
 interface ChatsViewProps {
@@ -12,19 +13,15 @@ interface ChatsViewProps {
 
 export const ChatsView = ({ relations, onOpenChat, onGoToFamily }: ChatsViewProps) => (
     <div className="flex flex-col h-full bg-white">
-      <div className="bg-emerald-600 p-4 text-white flex justify-between items-center shadow-md">
+      <div className="bg-emerald-700 p-4 text-white flex justify-between items-center shadow-md">
          <h1 className="text-xl font-bold">MediMitra Chats</h1>
-         <div className="flex space-x-3">
-            <Search className="w-6 h-6 opacity-80" />
-            <MoreVertical className="w-6 h-6 opacity-80" />
-         </div>
       </div>
       
       <div className="flex-1 overflow-y-auto">
         {relations.length === 0 && (
-            <div className="flex flex-col items-center justify-center h-40 text-slate-400">
+            <div className="flex flex-col items-center justify-center h-40 text-slate-600">
                 <p>No chats yet.</p>
-                <button onClick={onGoToFamily} className="text-emerald-600 font-bold mt-2">Add Family</button>
+                <button onClick={onGoToFamily} className="text-emerald-700 font-bold mt-2">Add family</button>
             </div>
         )}
         {[...relations]
@@ -35,41 +32,31 @@ export const ChatsView = ({ relations, onOpenChat, onGoToFamily }: ChatsViewProp
             const isDoctor = isClinician(info.name, info.relationship);
 
             return (
-                <div key={info.id} onClick={() => onOpenChat(info.id)} className="flex items-center p-4 border-b border-slate-100 hover:bg-slate-50 cursor-pointer transition-colors active:bg-slate-100">
+                <button key={info.id} onClick={() => onOpenChat(info.id)} className="w-full text-left flex items-center p-4 border-b border-slate-100 hover:bg-slate-50 cursor-pointer transition-colors active:bg-slate-100">
                     <Avatar src={info.photo} name={info.name} size="lg" />
-                    <div className="ml-4 flex-1">
-                        <div className="flex justify-between items-baseline">
-                            <h3 className="font-bold text-slate-800 text-lg flex items-center">
+                    <span className="ml-4 flex-1 min-w-0">
+                        <span className="flex justify-between items-baseline">
+                            <span className="font-bold text-slate-800 text-lg flex items-center">
                                 {info.name}
                                 <span className="ml-2 text-xs font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">AI</span>
-                                {isDoctor && <Stethoscope className="w-4 h-4 ml-1 text-blue-500" />}
-                            </h3>
-                            <span className="text-xs text-slate-500">
-                                {lastMsg ? new Date(lastMsg.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'New'}
+                                {isDoctor && <Stethoscope className="w-4 h-4 ml-1 text-blue-600" />}
                             </span>
-                        </div>
-                        <div className="flex justify-between items-center mt-1">
-                            <p className="text-slate-600 text-sm truncate flex items-center max-w-[200px]">
-                                {lastMsg ? (
-                                    <>
-                                        {lastMsg.type === 'video' && <Video className="w-3 h-3 mr-1 text-emerald-600 inline" />}
-                                        {lastMsg.type === 'image' && <Camera className="w-3 h-3 mr-1 text-blue-600 inline" />}
-                                        {lastMsg.type === 'video' ? 'Video Message' : (lastMsg.type === 'image' ? 'Image Shared' : lastMsg.content)}
-                                    </>
-                                ) : <span className="text-slate-400 italic">Tap to start chat</span>}
-                            </p>
+                            <span className="text-xs text-slate-600">{lastMsg ? formatWhen(lastMsg.timestamp) : 'New'}</span>
+                        </span>
+                        <span className="flex justify-between items-center mt-1">
+                            <span className="text-slate-600 text-sm truncate">{lastMsg ? lastMsg.content : 'Tap to start an AI chat'}</span>
                             {unreadCount > 0 && (
-                                <span className="bg-emerald-500 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center animate-pulse">
+                                <span aria-label={`${unreadCount} unread`} role="img" className="ml-2 shrink-0 bg-emerald-700 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center">
                                     {unreadCount}
                                 </span>
                             )}
-                        </div>
-                    </div>
-                </div>
+                        </span>
+                    </span>
+                </button>
             );
         })}
       </div>
-      <button onClick={onGoToFamily} className="absolute bottom-24 right-6 bg-emerald-600 text-white p-4 rounded-full shadow-lg hover:bg-emerald-700 transition-transform hover:scale-105 active:scale-95 z-20">
+      <button onClick={onGoToFamily} aria-label="Go to family" className="absolute bottom-24 right-6 bg-emerald-700 text-white p-4 rounded-full shadow-lg hover:bg-emerald-800 transition-transform hover:scale-105 active:scale-95 z-20">
         <Users className="w-6 h-6" />
       </button>
     </div>

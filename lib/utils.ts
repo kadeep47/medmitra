@@ -6,6 +6,10 @@
 export const escapeCsvField = (value: string): string =>
   /[",\n\r]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
 
-/** Deterministic initials-avatar fallback for members without a photo. */
-export const getFallbackAvatarUrl = (name: string): string =>
-  `https://ui-avatars.com/api/?name=${encodeURIComponent(name.trim()) || '%3F'}&background=random`;
+/** A time for today's messages, and a date for older ones. */
+export const formatWhen = (timestamp: number, now = new Date()): string => {
+  const d = new Date(timestamp);
+  return d.toDateString() === now.toDateString()
+    ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleDateString([], { day: 'numeric', month: 'short' });
+};

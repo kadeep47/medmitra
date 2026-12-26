@@ -1,7 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
 import { buildPersonaInstruction, isClinician } from '../lib/persona';
-import { getFallbackAvatarUrl } from '../lib/utils';
 
 // --- Client Management ---
 
@@ -44,16 +43,8 @@ const getAiClient = (): GoogleGenAI => {
 
   if (cachedClient && cachedKey === apiKey) return cachedClient;
 
-  if (!apiKey) {
-    console.warn(
-      '[MediMitra] GEMINI API key is not set. AI features will fail until you add ' +
-      'VITE_GEMINI_API_KEY to .env.local (see .env.example) or enter a key in your Profile.'
-    );
-    // Return a dummy client to prevent immediate crash; calls will fail gracefully in try-catches.
-    cachedKey = 'dummy';
-    cachedClient = new GoogleGenAI({ apiKey: 'dummy' });
-    return cachedClient;
-  }
+  // Without a key every call would fail, so don't send what the user typed anywhere.
+  if (!apiKey) throw new Error('No Gemini API key is set. Add one in Profile, or in .env.local.');
 
   cachedKey = apiKey;
   cachedClient = new GoogleGenAI({ apiKey });
@@ -90,42 +81,14 @@ export const parseSchedule = async (input: string) => {
     return JSON.parse(response.text || "[]");
   } catch (error) {
     console.error("Schedule Parse Error:", error);
-    alert("Could not parse schedule. Please try again.");
+    alert(getUserApiKey() || ENV_API_KEY
+      ? 'The AI could not read that just now. Please try again, or use "Add without AI".'
+      : 'The AI needs a Gemini API key, which you can add in Profile. Or use "Add without AI".');
     return [];
   }
 };
 
-// --- Persona & Image Generation ---
-
-export const generateAvatar = async (
-  name: string,
-  age: string,
-  relationship: string,
-  personality: string
-) => {
-  try {
-    const ai = getAiClient();
-    const prompt = `A professional, realistic square headshot profile picture of ${name}, who is a ${age} year old ${relationship}. Personality traits: ${personality}. High quality, soft lighting, neutral background.`;
-    
-    const response = await ai.models.generateContent({
-      model: 'gemini-3-pro-image-preview',
-      contents: {
-        parts: [{ text: prompt }],
-      },
-      config: {
-        imageConfig: { aspectRatio: "1:1", imageSize: "1K" }
-      }
-    });
-    
-    for (const part of response.candidates?.[0]?.content?.parts || []) {
-      if (part.inlineData) return `data:image/png;base64,${part.inlineData.data}`;
-    }
-    return getFallbackAvatarUrl(name); // Fallback
-  } catch (e) {
-    console.error("Avatar Gen Error", e);
-    return getFallbackAvatarUrl(name);
-  }
-};
+// --- Family-style chat ---
 
 /** Replies as an openly labelled AI. Throws on failure so the caller can say so, instead of faking a reply. */
 export const generatePersonaChatReply = async (
@@ -145,18 +108,3 @@ export const generatePersonaChatReply = async (
     if (!result.text) throw new Error('Empty AI reply');
     return result.text;
 };
-
-/**
- * Persona video generation.
- *
- * PENDING FEATURE: real Veo (text/image-to-video) generation requires a
- * Google AI Studio project with Veo access. Until that is wired up this
- * returns null so the UI can show an honest "unavailable" message instead
- * of writing an empty videoUrl back into the message (the old behaviour,
- * which left users with a fake spinner and a permanently broken message).
- */
-export const generatePersonaVideo = async (_prompt: string, _imageBase64OrUrl: string): Promise<string | null> => {
-    await new Promise(r => setTimeout(r, 500));
-    console.warn('[MediMitra] generatePersonaVideo is not implemented yet — Veo API access required.');
-    return null;
-}

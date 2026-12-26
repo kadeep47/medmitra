@@ -1,7 +1,7 @@
 # MediMitra 🩺
 
 A senior-friendly medicine & lifestyle reminder app with AI-powered schedule
-parsing, persona-based family chat nudges, and adherence statistics.
+parsing, real messages to family, clearly labelled AI chats, and adherence statistics.
 Built as a client-only React SPA (Google AI Studio scaffold) using the Gemini API.
 
 ## Features
@@ -14,6 +14,10 @@ Built as a client-only React SPA (Google AI Studio scaffold) using the Gemini AP
   into structured reminders (`parseSchedule`)
 - **Family-style AI chats** — replies in a warm style, clearly labelled as AI. The AI
   is told to say so when asked, not to give medical advice, and never to imitate a doctor
+- **Real messages to family** on WhatsApp, with today's medicines if you want to add them. The
+  app opens WhatsApp with the text filled in; you press send. Or call them with one tap
+- **Add or remove reminders without AI**, with no key or internet needed
+- **Emergency buttons** for 112 and your own contact
 - **Adherence statistics** — 7-day and 30-day charts (Recharts) + CSV export
 - **Demo mode** — seeded demo user (`ram_prasad`) with relative-date history so
   charts always show data; state persists in `localStorage`
@@ -28,12 +32,12 @@ Built as a client-only React SPA (Google AI Studio scaffold) using the Gemini AP
 | Styling    | Tailwind CSS v4 (build-time, `@tailwindcss/vite`) + tw-animate-css |
 | Icons      | lucide-react                                       |
 | Charts     | Recharts 3                                         |
-| AI         | `@google/genai` (gemini-2.5-flash, image-preview)  |
-| Tests      | Vitest                                             |
+| AI         | `@google/genai` (gemini-2.5-flash)  |
+| Tests      | Vitest, Playwright + axe (accessibility)           |
 
 ## Getting Started
 
-**Prerequisites:** Node.js ≥ 20, npm
+**Prerequisites:** Node.js ≥ 22.12, npm
 
 ```bash
 npm install                 # installs from package-lock.json
@@ -55,6 +59,7 @@ Alternatively, start the app without a key and enter one under
 | `npm run typecheck` | `tsc --noEmit`                         |
 | `npm test`        | Run Vitest unit tests                    |
 | `npm run test:watch` | Vitest in watch mode                  |
+| `npm run test:e2e` | Build, then browser tests. First run `npx playwright install chromium` |
 
 ## Project Structure
 
@@ -66,11 +71,12 @@ Alternatively, start the app without a key and enter one under
 │   └── Avatar.tsx / Modal.tsx / LoadingOverlay.tsx
 ├── services/
 │   ├── geminiService.ts        # All Gemini API calls (schedule parsing,
-│   │                           #   persona chat, avatar generation)
+│   │                           #   family-style chat)
 │   └── repository.ts           # localStorage persistence + demo seeding
 ├── data/ram_prasad/            # Demo seed data (profile, meds, relations)
 │   └── adherence.ts            # Deterministic relative-date history generator
-├── lib/                        # Pure helpers (CSV escaping, avatar URLs) + tests
+├── lib/                        # Pure helpers (reminders, calendar, phone, CSV) + tests
+├── e2e/                        # Browser tests of the built app
 ├── types.ts                    # Shared domain types
 └── index.css                   # Tailwind v4 entry + custom utilities
 ```
@@ -94,24 +100,22 @@ never stale.
 
 ## Known Limitations / Roadmap
 
-- `generatePersonaVideo` is stubbed — real Veo integration needs an allowlisted
-  AI Studio project (the UI shows an honest "unavailable" message)
+- Real messages open WhatsApp on the same device. The app can't tell whether one was sent or read
 - **Reminders ring only while the app is open.** Phones may pause a tab in the background.
   Ringing when it is closed needs a push server or a native app; until then use the calendar file
 - Alarms work for "Daily" and named weekdays only. Anything else ("Weekly", "every 2 days")
   shows "No alarm" instead of guessing
-- Real family members can't connect; the chats are AI only
-- Search in the chat list is decorative
-- Image/audio message composition is render-only (no composer yet)
-- Profile fields are display-only (no editing UI yet)
-- No ESLint config yet; CI runs typecheck + tests + build
+- Family can't see the app or get alerts by themselves; that needs accounts and a server
+- Only the emergency contact can be edited in Profile
+- A reminder can't be edited; remove it and add it again
+- No ESLint config yet; CI runs typecheck, unit tests, build and browser tests
 
 See [CHANGELOG.md](CHANGELOG.md) for the full repair/feature history.
 
 ## Troubleshooting
 
 - **Charts are empty** → you may have old persisted data; use *Profile →
-  Reset / Reload Demo*
+  Reset demo*
 - **AI features fail instantly** → no API key configured (see Getting Started);
   check the console for `[MediMitra] GEMINI API key is not set`
 - **App stuck loading** → private-browsing storage blocking now shows a clear

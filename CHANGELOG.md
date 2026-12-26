@@ -8,6 +8,32 @@ Format: Keep-a-Changelog-ish, newest first. Commit hashes refer to this repo's `
 
 ---
 
+## 2026-12-26 (third update)
+### Added
+- Real messages to family: a phone number per person, a message window with an optional list of today's medicines, WhatsApp and call buttons.
+- Add a reminder without AI, and remove one.
+- Your own emergency contact, and a 112 button.
+- 26 browser tests that open every tab and window, with accessibility checks. CI runs them, and fails on serious known package problems.
+
+### Fixed
+- "AI chat" in the Family tab did nothing.
+- "Reset demo" never finished.
+- Two open tabs overwrote each other's changes, so a dose marked in one could be undone by the other.
+- Older messages showed only a time, so they looked like today's.
+- A picture sent with a text message was never shown.
+- The 30-day chart showed 0% on days with nothing recorded.
+- Without a Gemini key, what the user typed was still sent to Google with a dummy key.
+- Pale text, small tab labels, unnamed buttons, and chats that could not be scrolled with a keyboard.
+- A reminder could be hidden behind an open window.
+- Wording: Aarav is a son's son, so he now says "Dadaji" and not "Nanu". Rohan and Priya's ages fit a ten-year-old's parents.
+- `es-toolkit` and `vitest` updated for known security problems. Node 22.12 or newer is now needed.
+
+### Removed
+- The demo's emergency number, which could belong to a stranger. It is also removed from saved data.
+- The made-up "Status: Stable".
+- Sending names to ui-avatars.com, and AI portraits of family. Initials are shown.
+- The AI video button, which never worked, and the search and menu icons, which did nothing.
+
 ## 2026-12-26 (second update)
 ### Fixed
 Found by CodeRabbit in the review of PR 4:

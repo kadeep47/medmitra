@@ -15,7 +15,7 @@ const folder = (name: string, relationship: string): RelationFolder => ({
 const med: Reminder = { id: 'r1', name: 'BP tablet', time: '09:00', frequency: 'Daily', type: 'medicine', history: [] };
 const noop = vi.fn();
 const chat = (f: RelationFolder) => renderToStaticMarkup(
-  <ChatDetailView folder={f} onBack={noop} onSendMessage={noop} onGenerateVideo={noop} />);
+  <ChatDetailView folder={f} onBack={noop} onSendMessage={noop} />);
 
 describe('chat screens', () => {
   it('says the replies come from an AI and not from the person', () => {
@@ -40,7 +40,7 @@ describe('chat screens', () => {
 describe('reminder screens', () => {
   const meds = (r: Reminder, state: any) => renderToStaticMarkup(
     <MedsView medications={[r]} doses={{ r1: { state, date: '2026-12-28', start: 0 } }} today="2026-12-28" alerts="off" onEnableAlerts={noop} onAddToCalendar={noop}
-      onMedAction={noop} onMedUndo={noop} onAddSchedule={async () => true} />);
+      onMedAction={noop} onMedUndo={noop} onAddSchedule={async () => true} onAddManually={noop} onRemove={noop} />);
 
   it('shows what is due with clear choices', () => {
     const html = renderToStaticMarkup(<ReminderAlert due={[{ ...med, doseDate: '2026-12-28' }]} onAction={noop} onSnooze={noop} />);

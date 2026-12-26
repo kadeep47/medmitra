@@ -1,5 +1,5 @@
 import path from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -12,6 +12,10 @@ export default defineConfig({
     host: '0.0.0.0',
   },
   plugins: [react(), tailwindcss()],
+  test: {
+    // Browser tests in e2e/ run with Playwright.
+    include: ['{components,lib,services}/**/*.test.{ts,tsx}']
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, '.'),

@@ -29,6 +29,19 @@ const safeGetItem = (key: string): string | null => {
   }
 };
 
+// Demo data in older versions had a made-up number that could belong to a stranger.
+const OLD_DEMO_PHONE = '+91 98765 43210';
+
+const cleanOldData = (d: UserData): UserData => ({
+  ...d,
+  profile: d.profile.medical.emergencyContactPhone === OLD_DEMO_PHONE
+    ? { ...d.profile, medical: { ...d.profile.medical, emergencyContactName: '', emergencyContactRelation: '', emergencyContactPhone: '' } }
+    : d.profile,
+  // Older versions got initials pictures from another website, which told it each name.
+  relations: Object.fromEntries(Object.entries(d.relations).map(([id, r]) =>
+    [id, r.info.photo.startsWith('https://ui-avatars.com') ? { ...r, info: { ...r.info, photo: '' } } : r]))
+});
+
 export class Repository {
   private userId: string;
   private data: UserData | null = null;
@@ -37,7 +50,7 @@ export class Repository {
     this.userId = userId;
   }
 
-  private storageKey(): string {
+  public storageKey(): string {
     return `${STORAGE_KEY_PREFIX}${this.userId}`;
   }
 
@@ -50,7 +63,7 @@ export class Repository {
         const parsed = JSON.parse(stored) as UserData;
         // Check version. If mismatch, fall through to re-initialize data
         if (parsed.meta && parsed.meta.version === DATA_VERSION) {
-           this.data = parsed;
+           this.data = cleanOldData(parsed);
            return this.data;
         }
         console.log("Data version mismatch, reloading from source...");

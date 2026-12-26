@@ -13,7 +13,7 @@ interface ReminderAlertProps {
 export const ReminderAlert = ({ due, onAction, onSnooze }: ReminderAlertProps) => {
   if (due.length === 0) return null;
   return (
-    <div role="alert" className="bg-amber-100 border-b-4 border-amber-500 p-4 space-y-4 max-h-[60%] overflow-y-auto shrink-0">
+    <div role="alert" className="relative z-50 bg-amber-100 border-b-4 border-amber-500 p-4 space-y-4 max-h-[60%] overflow-y-auto shrink-0">
       {due.map(r => (
         <div key={r.id}>
           <p className="text-2xl font-bold text-slate-900 flex items-start">

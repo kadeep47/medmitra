@@ -1,15 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { BarChart2, Loader2, MessageCircle, Pill, Trash2, User, Users } from 'lucide-react';
+import { BarChart2, Loader2, MessageCircle, Pill, User, Users } from 'lucide-react';
 
-import { Message, RelationFolder, RelationInfo, Reminder, UserData } from './types';
+import { Message, RelationFolder, Reminder, UserData } from './types';
 
-import { clearUserApiKey, generateAvatar, generatePersonaChatReply, generatePersonaVideo, getUserApiKey, parseSchedule, setUserApiKey } from './services/geminiService';
+import { clearUserApiKey, generatePersonaChatReply, getUserApiKey, parseSchedule, setUserApiKey } from './services/geminiService';
 import { toLocalDateString } from './data/ram_prasad/adherence';
 import { buildCalendar } from './lib/calendar';
+import { todaySummary } from './lib/familyMessage';
 import { aiUnavailableText } from './lib/persona';
 import { recordAction, toReminders } from './lib/reminders';
 import { useReminders } from './lib/useReminders';
-import { getFallbackAvatarUrl } from './lib/utils';
 
 import { alertStatus, enableAlerts } from './services/alerts';
 import { nanuRepo } from './services/repository';
@@ -17,6 +17,9 @@ import { escapeCsvField } from './lib/utils';
 
 import { LoadingOverlay } from './components/LoadingOverlay';
 import { Modal } from './components/Modal';
+import { PersonDetails, PersonForm } from './components/PersonForm';
+import { RealMessage } from './components/RealMessage';
+import { NewReminder, ReminderForm } from './components/ReminderForm';
 import { ChatsView } from './components/ChatsView';
 import { ChatDetailView } from './components/ChatDetailView';
 import { FamilyView } from './components/FamilyView';
@@ -29,6 +32,13 @@ const NO_REMINDERS: Reminder[] = [];
 
 type Tab = 'chats' | 'family' | 'meds' | 'stats' | 'profile';
 
+type Dialog =
+  | { kind: 'add-member' }
+  | { kind: 'edit-member'; id: string }
+  | { kind: 'real-message'; id: string }
+  | { kind: 'add-reminder' }
+  | { kind: 'emergency' };
+
 export default function App() {
   // --- State ---
   const [activeTab, setActiveTab] = useState<Tab>('chats');
@@ -38,16 +48,8 @@ export default function App() {
   const [isLoading, setIsLoading] = useState(false);
   const [loadingText, setLoadingText] = useState('');
 
-  // Add Member State
-  const [showAddMember, setShowAddMember] = useState(false);
-  const [newMemberName, setNewMemberName] = useState('');
-  const [newMemberRelation, setNewMemberRelation] = useState('');
-  const [newMemberAge, setNewMemberAge] = useState('');
-  const [newMemberPersonality, setNewMemberPersonality] = useState('');
-
-  // Edit Member State
-  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
-  const [editName, setEditName] = useState('');
+  // The open window, if any
+  const [dialog, setDialog] = useState<Dialog | null>(null);
 
   // Fatal load error (e.g. localStorage blocked) — shown with a manual reset option
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -83,11 +85,21 @@ export default function App() {
     }
   }, [data]);
 
+  // Another tab changed the data. Without this, saving here would undo it.
+  React.useEffect(() => {
+    const sync = (e: StorageEvent) => {
+      if (e.key === nanuRepo.storageKey() && e.newValue) setData(nanuRepo.load());
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+
   const reloadDemo = () => {
-    if (window.confirm("This will reset all data to the initial demo state. Continue?")) {
+    if (window.confirm("This deletes everything you added and brings the demo back. Continue?")) {
       setIsLoading(true);
-      setLoadingText("Restoring folder structure...");
+      setLoadingText("Restoring the demo...");
       nanuRepo.reset();
+      window.location.reload();
     }
   };
 
@@ -100,21 +112,21 @@ export default function App() {
   // Safety check: if data isn't loaded yet
   if (loadError) return (
     <div className="h-screen flex items-center justify-center bg-slate-50 flex-col text-center p-6">
-      <p className="text-red-600 font-bold text-lg mb-2">Could not load MediMitra</p>
-      <p className="text-slate-500 mb-6 max-w-xs">{loadError}</p>
+      <p className="text-red-700 font-bold text-lg mb-2">Could not load MediMitra</p>
+      <p className="text-slate-600 mb-6 max-w-xs">{loadError}</p>
       <button
         onClick={() => { nanuRepo.reset(); window.location.reload(); }}
-        className="bg-emerald-600 text-white px-6 py-3 rounded-xl font-bold hover:bg-emerald-700"
+        className="bg-emerald-700 text-white px-6 py-3 rounded-xl font-bold hover:bg-emerald-800"
       >
-        Reset data & restart
+        Reset data and restart
       </button>
     </div>
   );
 
   if (!data) return (
     <div className="h-screen flex items-center justify-center bg-slate-50 flex-col">
-      <Loader2 className="animate-spin text-emerald-600 w-10 h-10 mb-4"/>
-      <p className="text-slate-500 font-medium">Loading MediMitra...</p>
+      <Loader2 className="animate-spin text-emerald-700 w-10 h-10 mb-4"/>
+      <p className="text-slate-600 font-medium">Loading MediMitra...</p>
     </div>
   );
 
@@ -129,6 +141,7 @@ export default function App() {
       return;
     }
     setSelectedChatId(relationId);
+    setActiveTab('chats');
     // Clear unread
     setData(prev => {
         if (!prev || !prev.relations[relationId]) return prev;
@@ -277,119 +290,57 @@ export default function App() {
       });
   };
 
-  const handleGenerateVeo = async (msg: Message, relation: RelationInfo) => {
-      setIsLoading(true);
-      setLoadingText("Asking Google Veo...");
-      try {
-          const prompt = `Close-up of ${relation.name}, ${relation.age} years old ${relation.relationship}, saying: "${msg.content}"`;
-          const videoUrl = await generatePersonaVideo(prompt, relation.photo);
-          // Only persist a real URL — writing an empty one left the message
-          // permanently stuck showing the generate button.
-          if (!videoUrl) {
-              alert("AI video generation isn't available yet. Veo API access is required for this feature.");
-              return;
-          }
-          // Update message with video
-          setData(prev => {
-              if(!prev) return null;
-              const rel = prev.relations[relation.id];
-              return {
-                  ...prev,
-                  relations: {
-                      ...prev.relations,
-                      [relation.id]: {
-                          ...rel,
-                          chat: rel.chat.map(m => m.id === msg.id ? { ...m, metadata: { ...m.metadata, videoUrl } } : m)
-                      }
-                  }
-              }
-          });
-      } catch(e) { alert("Video generation failed. Please try again."); }
-      finally { setIsLoading(false); }
-  };
-
-  const handleAddMember = async () => {
-    if (!newMemberName || !newMemberRelation) return;
-    setIsLoading(true);
-    setLoadingText("Creating profile picture...");
-    let photo = getFallbackAvatarUrl(newMemberName);
-    try {
-        // AI-generated portrait, with a deterministic initials-avatar fallback.
-        photo = await generateAvatar(
-            newMemberName,
-            newMemberAge || '40',
-            newMemberRelation,
-            newMemberPersonality || 'Caring'
-        );
-    } catch (e) {
-        console.warn('Avatar generation failed, using fallback avatar.', e);
-    } finally {
-        setIsLoading(false);
-    }
-
-    const newId = `f_${Date.now()}`;
-    const newMember: RelationFolder = {
-      info: {
-        id: newId,
-        name: newMemberName,
-        age: newMemberAge || '40',
-        relationship: newMemberRelation,
-        backwardRelationship: 'Relative',
-        personality: newMemberPersonality || 'Caring',
-        photo
-      },
+  const handleAddMember = (p: PersonDetails) => {
+    const id = `f_${Date.now()}`;
+    const member: RelationFolder = {
+      info: { id, name: p.name, age: p.age.trim(), relationship: p.relationship, backwardRelationship: 'Relative', personality: p.personality.trim() || 'Caring', photo: '', phone: p.phone || undefined },
       chat: [],
       lastMessageTime: Date.now(),
       unreadCount: 0
     };
-
-    setData(prev => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        relations: { ...prev.relations, [newId]: newMember }
-      };
-    });
-    setShowAddMember(false);
-    setNewMemberName('');
-    setNewMemberRelation('');
-    setNewMemberAge('');
-    setNewMemberPersonality('');
+    setData(prev => prev && { ...prev, relations: { ...prev.relations, [id]: member } });
+    setDialog(null);
   };
 
-  const handleEditMemberStart = (id: string, currentName: string) => {
-    setEditingMemberId(id);
-    setEditName(currentName);
-  };
-
-  const handleSaveMemberEdit = () => {
-    if (!editingMemberId || !editName) return;
+  const handleEditMember = (id: string, p: PersonDetails) => {
     setData(prev => {
-      if (!prev) return null;
-      return {
-        ...prev,
-        relations: {
-          ...prev.relations,
-          [editingMemberId]: {
-            ...prev.relations[editingMemberId],
-            info: { ...prev.relations[editingMemberId].info, name: editName }
-          }
-        }
-      };
+      const folder = prev?.relations[id];
+      if (!prev || !folder) return prev;
+      const info = { ...folder.info, name: p.name, relationship: p.relationship, age: p.age.trim(), personality: p.personality.trim() || 'Caring', phone: p.phone || undefined };
+      return { ...prev, relations: { ...prev.relations, [id]: { ...folder, info } } };
     });
-    setEditingMemberId(null);
+    setDialog(null);
   };
 
   const handleDeleteMember = (id: string) => {
-    if (!window.confirm("Are you sure you want to remove this person?")) return;
+    if (!window.confirm("Remove this person and their chat?")) return;
     setData(prev => {
         if(!prev) return null;
         const newRels = { ...prev.relations };
         delete newRels[id];
         return { ...prev, relations: newRels };
     });
-    setEditingMemberId(null);
-  }
+    setDialog(null);
+  };
+
+  const handleSaveEmergency = (p: PersonDetails) => {
+    setData(prev => prev && {
+      ...prev,
+      profile: { ...prev.profile, medical: { ...prev.profile.medical, emergencyContactName: p.name, emergencyContactRelation: p.relationship, emergencyContactPhone: p.phone } }
+    });
+    setDialog(null);
+  };
+
+  const handleAddReminder = (r: NewReminder) => {
+    const createdAt = Date.now();
+    setData(prev => prev && { ...prev, medications: [...prev.medications, { ...r, id: `r_${createdAt}`, history: [], createdAt }] });
+    setDialog(null);
+  };
+
+  const handleRemoveReminder = (r: Reminder) => {
+    if (!window.confirm(`Remove "${r.name}" and its history? This cannot be undone. If it is in your calendar, remove it there too.`)) return;
+    setData(prev => prev && { ...prev, medications: prev.medications.filter(m => m.id !== r.id) });
+  };
 
   const handleSaveApiKey = (key: string) => {
     const trimmed = key.trim();
@@ -455,47 +406,30 @@ export default function App() {
     <div className="h-screen flex flex-col bg-slate-50 max-w-md mx-auto shadow-2xl overflow-hidden relative">
       {isLoading && <LoadingOverlay text={loadingText} />}
       
-      {/* Add Member Modal */}
-      {showAddMember && (
-        <Modal title="Add Family Member" onClose={() => setShowAddMember(false)}>
-            <div className="space-y-4">
-                <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-1">Name</label>
-                    <input autoFocus value={newMemberName} onChange={e=>setNewMemberName(e.target.value)} className="w-full border p-2 rounded-lg" placeholder="e.g. Soniya" />
-                </div>
-                <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-1">Relationship</label>
-                    <input value={newMemberRelation} onChange={e=>setNewMemberRelation(e.target.value)} className="w-full border p-2 rounded-lg" placeholder="e.g. Daughter" />
-                </div>
-                <div className="flex space-x-3">
-                   <div className="flex-1">
-                      <label className="block text-sm font-bold text-slate-700 mb-1">Age</label>
-                      <input type="number" value={newMemberAge} onChange={e=>setNewMemberAge(e.target.value)} className="w-full border p-2 rounded-lg" placeholder="e.g. 35" />
-                   </div>
-                   <div className="flex-1">
-                      <label className="block text-sm font-bold text-slate-700 mb-1">Personality</label>
-                      <input value={newMemberPersonality} onChange={e=>setNewMemberPersonality(e.target.value)} className="w-full border p-2 rounded-lg" placeholder="e.g. Caring" />
-                   </div>
-                </div>
-                <button onClick={handleAddMember} disabled={!newMemberName} className="w-full bg-emerald-600 text-white py-3 rounded-lg font-bold hover:bg-emerald-700 disabled:opacity-50">Save</button>
-            </div>
+      {dialog?.kind === 'add-member' && (
+        <Modal title="Add family member" onClose={() => setDialog(null)}><PersonForm onSave={handleAddMember} /></Modal>
+      )}
+      {dialog?.kind === 'edit-member' && relations[dialog.id] && (
+        <Modal title="Edit family member" onClose={() => setDialog(null)}>
+          <PersonForm initial={relations[dialog.id].info} onSave={p => handleEditMember(dialog.id, p)} onDelete={() => handleDeleteMember(dialog.id)} />
         </Modal>
       )}
-
-      {/* Edit Member Modal */}
-      {editingMemberId && (
-          <Modal title="Edit Member" onClose={() => setEditingMemberId(null)}>
-               <div className="space-y-4">
-                <div>
-                    <label className="block text-sm font-bold text-slate-700 mb-1">Name</label>
-                    <input autoFocus value={editName} onChange={e=>setEditName(e.target.value)} className="w-full border p-2 rounded-lg" />
-                </div>
-                <div className="flex space-x-2">
-                    <button onClick={() => handleDeleteMember(editingMemberId)} className="flex-1 bg-red-100 text-red-700 py-3 rounded-lg font-bold hover:bg-red-200 flex items-center justify-center"><Trash2 className="w-4 h-4 mr-2" /> Delete</button>
-                    <button onClick={handleSaveMemberEdit} className="flex-1 bg-emerald-600 text-white py-3 rounded-lg font-bold hover:bg-emerald-700">Save</button>
-                </div>
-            </div>
-          </Modal>
+      {dialog?.kind === 'real-message' && relations[dialog.id]?.info.phone && (
+        <Modal title={`Message ${relations[dialog.id].info.name}`} onClose={() => setDialog(null)}>
+          <RealMessage name={relations[dialog.id].info.name} phone={relations[dialog.id].info.phone!} medicineSummary={todaySummary(medications, doses)} />
+        </Modal>
+      )}
+      {dialog?.kind === 'add-reminder' && (
+        <Modal title="Add a reminder" onClose={() => setDialog(null)}><ReminderForm onSave={handleAddReminder} /></Modal>
+      )}
+      {dialog?.kind === 'emergency' && (
+        <Modal title="Emergency contact" onClose={() => setDialog(null)}>
+          <PersonForm
+            emergency
+            initial={{ name: profile.medical.emergencyContactName, relationship: profile.medical.emergencyContactRelation, phone: profile.medical.emergencyContactPhone }}
+            onSave={handleSaveEmergency}
+          />
+        </Modal>
       )}
 
       <ReminderAlert due={due} onAction={handleMedAction} onSnooze={snooze} />
@@ -507,7 +441,6 @@ export default function App() {
               folder={selectedFolder}
               onBack={() => setSelectedChatId(null)}
               onSendMessage={handleSendMessage}
-              onGenerateVideo={handleGenerateVeo}
             />
           ) : (
             <ChatsView 
@@ -521,8 +454,9 @@ export default function App() {
           <FamilyView
             members={relationsList}
             onOpenChat={handleOpenChat}
-            onEditMember={handleEditMemberStart}
-            onAddMember={() => setShowAddMember(true)}
+            onRealMessage={id => setDialog({ kind: relations[id].info.phone ? 'real-message' : 'edit-member', id })}
+            onEditMember={id => setDialog({ kind: 'edit-member', id })}
+            onAddMember={() => setDialog({ kind: 'add-member' })}
           />
         )}
         {activeTab === 'meds' && (
@@ -536,6 +470,8 @@ export default function App() {
             onMedAction={(id, action) => handleMedAction(id, action, doses[id]?.date ?? toLocalDateString(now))}
             onMedUndo={handleMedUndo}
             onAddSchedule={handleAddSchedule}
+            onAddManually={() => setDialog({ kind: 'add-reminder' })}
+            onRemove={handleRemoveReminder}
           />
         )}
         {activeTab === 'stats' && (
@@ -548,21 +484,22 @@ export default function App() {
           <ProfileView
             profile={profile}
             onResetDemo={reloadDemo}
+            onEditEmergency={() => setDialog({ kind: 'emergency' })}
             apiKeyConfigured={!!userApiKey}
             onSaveApiKey={handleSaveApiKey}
             onClearApiKey={handleClearApiKey}
           />
         )}
       </div>
-      <nav className="bg-white border-t border-slate-200 flex justify-around p-2 pb-safe">
+      <nav aria-label="Main" className="bg-white border-t border-slate-200 flex justify-around p-2 pb-safe">
         {(['chats','family','meds','stats','profile'] as Tab[]).map(t => (
-            <button key={t} onClick={() => { setActiveTab(t); setSelectedChatId(null); }} className={`flex flex-col items-center p-2 ${activeTab === t ? 'text-emerald-600' : 'text-slate-400'}`}>
+            <button key={t} aria-current={activeTab === t ? 'page' : undefined} onClick={() => { setActiveTab(t); setSelectedChatId(null); }} className={`flex flex-col items-center p-2 ${activeTab === t ? 'text-emerald-700' : 'text-slate-600'}`}>
                 {t === 'chats' && <MessageCircle className="w-6 h-6 mb-1" />}
                 {t === 'family' && <Users className="w-6 h-6 mb-1" />}
                 {t === 'meds' && <Pill className="w-6 h-6 mb-1" />}
                 {t === 'stats' && <BarChart2 className="w-6 h-6 mb-1" />}
                 {t === 'profile' && <User className="w-6 h-6 mb-1" />}
-                <span className="text-[10px] font-bold capitalize">{t}</span>
+                <span className="text-xs font-bold capitalize">{t}</span>
             </button>
         ))}
       </nav>

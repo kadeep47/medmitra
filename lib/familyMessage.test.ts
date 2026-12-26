@@ -1,0 +1,23 @@
+import { expect, it } from 'vitest';
+import { Reminder } from '../types';
+import { todaySummary } from './familyMessage';
+import { currentDose } from './reminders';
+
+const med = (over: Partial<Reminder>): Reminder => ({ id: 'a', name: 'A', time: '09:00', frequency: 'Daily', type: 'medicine', history: [], ...over });
+const summary = (meds: Reminder[]) => {
+  const now = new Date(2026, 11, 28, 12, 0);
+  return todaySummary(meds, Object.fromEntries(meds.map(m => [m.id, currentDose(m, now)])));
+};
+
+it('says only what is known about each medicine', () => {
+  expect(summary([
+    med({ id: 'a', name: 'A', history: [{ date: '2026-12-28', status: 'taken' }] }),
+    med({ id: 'b', name: 'B', history: [{ date: '2026-12-28', status: 'skipped' }] }),
+    med({ id: 'c', name: 'C' }),
+    med({ id: 'd', name: 'D', time: '20:00' }),
+    med({ id: 'e', name: 'Walk', type: 'lifestyle' }),
+    med({ id: 'f', name: 'F', frequency: 'Tuesday' })
+  ])).toBe('My medicines today:\n- A, 09:00: taken\n- B, 09:00: skipped\n- C, 09:00: not marked yet\n- D, 20:00: planned for later');
+});
+
+it('handles a day with none', () => expect(summary([])).toContain('no medicines planned'));
