@@ -39,11 +39,11 @@ describe('chat screens', () => {
 
 describe('reminder screens', () => {
   const meds = (r: Reminder, state: any) => renderToStaticMarkup(
-    <MedsView medications={[r]} doseStates={{ r1: state }} today="2026-12-28" alerts="off" onEnableAlerts={noop} onAddToCalendar={noop}
+    <MedsView medications={[r]} doses={{ r1: { state, date: '2026-12-28', start: 0 } }} today="2026-12-28" alerts="off" onEnableAlerts={noop} onAddToCalendar={noop}
       onMedAction={noop} onMedUndo={noop} onAddSchedule={async () => true} />);
 
   it('shows what is due with clear choices', () => {
-    const html = renderToStaticMarkup(<ReminderAlert due={[med]} onAction={noop} onSnooze={noop} />);
+    const html = renderToStaticMarkup(<ReminderAlert due={[{ ...med, doseDate: '2026-12-28' }]} onAction={noop} onSnooze={noop} />);
     expect(html).toContain('BP tablet');
     expect(html).toContain('role="alert"');
     for (const label of ['Taken', 'Skip', '10 minutes']) expect(html).toContain(label);
@@ -58,5 +58,6 @@ describe('reminder screens', () => {
     const html = meds({ ...med, frequency: 'Weekly' }, 'none');
     expect(html).toContain('No alarm');
     expect(html).toContain('while MediMitra is open');
+    expect(html).toContain('Medicine names and instructions will be visible');
   });
 });

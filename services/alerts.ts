@@ -70,15 +70,40 @@ export const enableAlerts = async (): Promise<AlertStatus> => {
   return status;
 };
 
-export const notify = async (title: string, body: string, tag: string) => {
-  if (alertStatus() !== 'on') return;
+/** Used only where there is no service worker. */
+const pageNotifications = new Map<string, Notification>();
+
+/** Returns true only if the notification was shown, so the caller can try again later. */
+export const notify = async (title: string, body: string, tag: string, stillDue: () => boolean): Promise<boolean> => {
+  if (alertStatus() !== 'on') return false;
   const options: NotificationOptions = { body, tag, requireInteraction: true };
   try {
     // Android only shows notifications through a service worker.
     const registration = await worker();
+    // The dose may have been marked while we waited.
+    if (!stillDue()) return false;
     if (registration) await registration.showNotification(title, options);
-    else new Notification(title, options);
+    else pageNotifications.set(tag, new Notification(title, options));
+    return true;
   } catch (e) {
     console.warn('Could not show a system notification:', e);
+    return false;
+  }
+};
+
+/** Closes reminders that are no longer due. One left on screen could lead to a second dose. */
+export const closeAllExcept = async (dueTags: string[]) => {
+  pageNotifications.forEach((n, tag) => {
+    if (dueTags.includes(tag)) return;
+    n.close();
+    pageNotifications.delete(tag);
+  });
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    (await registration?.getNotifications())?.forEach(n => {
+      if (!dueTags.includes(n.tag)) n.close();
+    });
+  } catch {
+    // Nothing to close.
   }
 };

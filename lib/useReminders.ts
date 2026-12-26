@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { notify, ring, unlockSound } from '../services/alerts';
+import { closeAllExcept, notify, ring, unlockSound } from '../services/alerts';
 import { Reminder } from '../types';
-import { alertKey, alertStart, DoseState, doseState, shouldRing, SNOOZE_MIN } from './reminders';
+import { alertKey, currentDose, Dose, keepRecentKeys, shouldRing, SNOOZE_MIN } from './reminders';
 
 const STORE = 'mm_reminder_alerts';
 const TICK_MS = 5_000;
@@ -29,50 +29,81 @@ const save = (s: Saved) => {
   }
 };
 
+export interface DueReminder extends Reminder {
+  /** The day the dose was planned for, which is yesterday just after midnight. */
+  doseDate: string;
+}
+
 /** Watches the clock while the app is open, and rings and notifies when a reminder is due. */
 export const useReminders = (medications: Reminder[]) => {
   const [now, setNow] = useState(() => new Date());
   const [saved, setSaved] = useState(load);
   const lastRing = useRef(0);
+  const dueKeys = useRef<string[]>([]);
+  const sending = useRef(new Set<string>());
 
   useEffect(() => {
     const tick = () => setNow(new Date());
+    // Another tab snoozed or sent something.
+    const sync = (e: StorageEvent) => { if (e.key === STORE) setSaved(load()); };
     const timer = setInterval(tick, TICK_MS);
     document.addEventListener('visibilitychange', tick);
-    document.addEventListener('pointerdown', unlockSound, { once: true });
+    window.addEventListener('storage', sync);
+    const gestures = ['pointerdown', 'keydown'] as const;
+    gestures.forEach(g => document.addEventListener(g, unlockSound, { once: true }));
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', tick);
-      document.removeEventListener('pointerdown', unlockSound);
+      window.removeEventListener('storage', sync);
+      gestures.forEach(g => document.removeEventListener(g, unlockSound));
     };
   }, []);
 
-  const doseStates = useMemo<Record<string, DoseState>>(
-    () => Object.fromEntries(medications.map(m => [m.id, doseState(m, now, saved.snoozed[m.id])])),
+  /** Starts from what is stored, so this tab doesn't undo another tab's change. */
+  const update = (change: (s: Saved) => Saved) => {
+    const next = change(load());
+    save(next);
+    setSaved(next);
+  };
+
+  const doses = useMemo<Record<string, Dose>>(
+    () => Object.fromEntries(medications.map(m => [m.id, currentDose(m, now, saved.snoozed[m.id])])),
     [medications, now, saved]
   );
-  const due = medications.filter(m => doseStates[m.id] === 'due');
+  const due = useMemo<DueReminder[]>(
+    () => medications.filter(m => doses[m.id].state === 'due').map(m => ({ ...m, doseDate: doses[m.id].date })),
+    [medications, doses]
+  );
+  const dueIds = due.map(m => m.id).join('|');
 
   useEffect(() => {
-    const fresh = due.filter(m => !saved.sent.includes(alertKey(m, now, saved.snoozed[m.id])));
-    fresh.forEach(m => void notify(`Time for ${m.name}`, m.instructions ?? `Planned for ${m.time}`, m.id));
-    if (fresh.length) {
-      const next = { ...saved, sent: [...saved.sent, ...fresh.map(m => alertKey(m, now, saved.snoozed[m.id]))].slice(-200) };
-      save(next);
-      setSaved(next);
-    }
-    if (due.some(m => shouldRing(alertStart(m, now, saved.snoozed[m.id]), now.getTime(), lastRing.current))) {
+    void closeAllExcept(due.map(m => m.id));
+  }, [dueIds]);
+
+  useEffect(() => {
+    dueKeys.current = due.map(m => alertKey(m, now, saved.snoozed[m.id]));
+    due.forEach((m, i) => {
+      const key = dueKeys.current[i];
+      if (saved.sent.includes(key) || sending.current.has(key)) return;
+      sending.current.add(key);
+      void notify(`Time for ${m.name}`, m.instructions ?? `Planned for ${m.time}`, m.id, () => dueKeys.current.includes(key))
+        .then(shown => {
+          if (shown) update(s => ({ ...s, sent: keepRecentKeys([...s.sent, key], Date.now()) }));
+          // Marked while it was being shown.
+          if (shown && !dueKeys.current.includes(key)) void closeAllExcept(dueKeys.current.map(k => k.split('|')[0]));
+        })
+        .finally(() => sending.current.delete(key));
+    });
+    if (due.some(m => shouldRing(doses[m.id].start, now.getTime(), lastRing.current))) {
       lastRing.current = now.getTime();
       ring();
     }
   }, [due, now, saved]);
 
   const snooze = (id: string) => {
-    const next = { ...saved, snoozed: { ...saved.snoozed, [id]: Date.now() + SNOOZE_MIN * 60_000 } };
-    save(next);
-    setSaved(next);
+    update(s => ({ ...s, snoozed: { ...s.snoozed, [id]: Date.now() + SNOOZE_MIN * 60_000 } }));
     setNow(new Date());
   };
 
-  return { now, due, doseStates, snooze };
+  return { now, due, doses, snooze };
 };

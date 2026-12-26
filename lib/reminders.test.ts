@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Reminder } from '../types';
-import { alertDays, alertKey, doseState, hasSeveralDoses, shouldRing, toReminders } from './reminders';
+import { alertDays, alertKey, currentDose, doseState, keepRecentKeys, recordAction, hasSeveralDoses, shouldRing, toReminders } from './reminders';
 
 const at = (hhmm: string, day = 28) => new Date(`2026-12-${day}T${hhmm}:00`); // 28 Dec 2026 is a Monday
 const med = (over: Partial<Reminder> = {}): Reminder => ({
@@ -83,6 +83,39 @@ describe('doseState', () => {
     expect(doseState(med(), at('08:00'), old)).toBe('upcoming');
     expect(doseState(med(), at('09:00'), old)).toBe('due');
   });
+});
+
+describe('around midnight', () => {
+  const night = (over: Partial<Reminder> = {}) => med({ time: '23:55', ...over });
+
+  it("keeps last night's dose due after midnight, under last night's date", () => {
+    expect(currentDose(night(), at('00:10', 29))).toMatchObject({ state: 'due', date: '2026-12-28' });
+    expect(currentDose(night(), at('01:00', 29))).toMatchObject({ state: 'upcoming', date: '2026-12-29' });
+  });
+
+  it('honours a snooze that ends after midnight', () => {
+    const until = at('00:05', 29).getTime();
+    expect(currentDose(night(), at('00:01', 29), until)).toMatchObject({ state: 'snoozed', date: '2026-12-28' });
+    expect(currentDose(night(), at('00:05', 29), until)).toMatchObject({ state: 'due', date: '2026-12-28' });
+  });
+
+  it("marking last night's dose does not silence tonight's", () => {
+    const marked = recordAction(night(), 'taken', '2026-12-28');
+    expect(doseState(marked, at('00:10', 29))).toBe('upcoming');
+    expect(doseState(marked, at('23:55', 29))).toBe('due');
+  });
+
+  it('marking an older dose keeps what was already marked for today', () => {
+    const both = recordAction(recordAction(night(), 'taken', '2026-12-29'), 'skipped', '2026-12-28');
+    expect(both.lastActionDate).toBe('2026-12-29');
+    expect(both.history).toHaveLength(2);
+  });
+});
+
+it('keepRecentKeys drops old alerts by age, never by count', () => {
+  const now = at('09:00').getTime();
+  const recent = Array.from({ length: 300 }, (_, i) => `r${i}|09:00|${now}`);
+  expect(keepRecentKeys([`old|09:00|${now - 3 * 86400000}`, ...recent], now)).toEqual(recent);
 });
 
 describe('alertKey', () => {

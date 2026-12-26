@@ -7,7 +7,7 @@ import { clearUserApiKey, generateAvatar, generatePersonaChatReply, generatePers
 import { toLocalDateString } from './data/ram_prasad/adherence';
 import { buildCalendar } from './lib/calendar';
 import { aiUnavailableText } from './lib/persona';
-import { toReminders } from './lib/reminders';
+import { recordAction, toReminders } from './lib/reminders';
 import { useReminders } from './lib/useReminders';
 import { getFallbackAvatarUrl } from './lib/utils';
 
@@ -57,7 +57,7 @@ export default function App() {
 
   // Reminder alerts
   const [alerts, setAlerts] = useState(alertStatus);
-  const { now, due, doseStates, snooze } = useReminders(data?.medications ?? NO_REMINDERS);
+  const { now, due, doses, snooze } = useReminders(data?.medications ?? NO_REMINDERS);
 
   // --- Initialization ---
 
@@ -254,19 +254,10 @@ export default function App() {
     }
   };
 
-  const handleMedAction = (id: string, action: 'taken' | 'skipped') => {
-      const today = toLocalDateString();
-      setData(prev => {
-          if (!prev) return null;
-          return {
-              ...prev,
-              medications: prev.medications.map(m => m.id === id ? {
-                  ...m,
-                  lastActionDate: today,
-                  lastActionStatus: action,
-                  history: [...m.history.filter(h => h.date !== today), { date: today, status: action }]
-              } : m)
-          }
+  const handleMedAction = (id: string, action: 'taken' | 'skipped', doseDate: string) => {
+      setData(prev => prev && {
+          ...prev,
+          medications: prev.medications.map(m => m.id === id ? recordAction(m, action, doseDate) : m)
       });
   };
 
@@ -537,12 +528,12 @@ export default function App() {
         {activeTab === 'meds' && (
           <MedsView
             medications={medications}
-            doseStates={doseStates}
+            doses={doses}
             today={toLocalDateString(now)}
             alerts={alerts}
             onEnableAlerts={async () => setAlerts(await enableAlerts())}
             onAddToCalendar={handleAddToCalendar}
-            onMedAction={handleMedAction}
+            onMedAction={(id, action) => handleMedAction(id, action, doses[id]?.date ?? toLocalDateString(now))}
             onMedUndo={handleMedUndo}
             onAddSchedule={handleAddSchedule}
           />

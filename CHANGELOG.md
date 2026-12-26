@@ -8,6 +8,17 @@ Format: Keep-a-Changelog-ish, newest first. Commit hashes refer to this repo's `
 
 ---
 
+## 2026-12-26 (second update)
+### Fixed
+Found by CodeRabbit in the review of PR 4:
+- A notification stayed on screen after the dose was marked, which could lead to a second dose. It now closes.
+- A notification that was blocked or failed counted as sent. It is now tried again while the dose is due.
+- A dose or snooze that crossed midnight was dropped, or recorded on the wrong day.
+- Snoozing in one browser tab could be undone by another tab.
+- Sound could not be unlocked with a keyboard.
+- Medical roles such as "Midwife" and "डॉक्टर" were not recognised, and "Geologist" was treated as medical.
+- The calendar note did not say that instructions are included too.
+
 ## 2026-12-26
 ### Added
 - Reminders now alert: a large on-screen card, a sound, and a system notification while the app is open, with Taken, Skip and a 10-minute snooze.

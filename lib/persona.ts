@@ -1,8 +1,11 @@
 /** Medical roles MediMitra must not imitate: someone could act on made-up medical advice. */
-const CLINICIAN = /\b(dr|doctor|physician|surgeon|nurse|pharmacist|chemist|dentist|therapist|vaidya|hakim|\w+ologist|\w+iatrician|\w+iatrist)\b/i;
+const CLINICIAN = /\b(dr|doctor|physician|surgeon|nurse|midwife|practitioner|pharmacist|chemist|dentist|therapist|paramedic|vaidya|hakim|(cardi|neur|derm|dermat|onc|ur|nephr|pulmon|hemat|gynec|gynaec|endocrin|diabet|rheumat|gastroenter|ophthalm|radi|path|psych|audi|immun|hepat)ologist|\w+iatrician|\w+iatrist)\b/i;
+// \b only works for Latin letters.
+const CLINICIAN_HINDI = /डॉक्टर|डाक्टर|डॉ\.?(\s|$)|नर्स|वैद्य|हकीम/;
+const TITLE = /^(dr|doctor|nurse|vaidya|hakim)\b/i;
 
 export const isClinician = (name: string, relationship: string): boolean =>
-  CLINICIAN.test(relationship) || /^dr\b/i.test(name.trim());
+  CLINICIAN.test(relationship) || TITLE.test(name.trim()) || CLINICIAN_HINDI.test(`${name} ${relationship}`);
 
 export const buildPersonaInstruction = (name: string, relationship: string, personality: string): string =>
   `You are an AI assistant inside MediMitra, a medicine reminder app for older people.

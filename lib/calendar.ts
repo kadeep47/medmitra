@@ -36,8 +36,11 @@ export const buildCalendar = (medications: Reminder[], now: Date): { text: strin
     const days = alertDays(r.frequency);
     if (!days || !isValidTime(r.time)) continue;
     const [h, m] = r.time.split(':').map(Number);
-    const first = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
-    while (first <= now || !days.includes(first.getDay())) first.setDate(first.getDate() + 1);
+    // Built afresh for each day, so a clock change on one day can't shift the time on the next.
+    const onDay = (offset: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, h, m);
+    let offset = 0;
+    while (onDay(offset) <= now || !days.includes(onDay(offset).getDay())) offset++;
+    const first = onDay(offset);
 
     lines.push(
       'BEGIN:VEVENT',
