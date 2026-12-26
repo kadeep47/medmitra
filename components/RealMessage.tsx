@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MessageCircle, Phone, Pill } from 'lucide-react';
 
-import { whatsAppLink } from '../lib/phone';
+import { formatPhone, whatsAppLink } from '../lib/phone';
 
 interface RealMessageProps {
   name: string;
@@ -15,6 +15,7 @@ export const RealMessage = ({ name, phone, medicineSummary }: RealMessageProps) 
   return (
     <div className="space-y-3">
       <p className="text-sm text-slate-700">This goes to {name}, not to the AI. WhatsApp will open with your message, and you press send there.</p>
+      <p className="text-lg font-bold text-slate-900">{formatPhone(phone)}</p>
       <label className="block text-sm font-bold text-slate-700">
         Your message
         <textarea autoFocus value={text} onChange={e => setText(e.target.value)} className="w-full border p-3 mt-1 rounded-lg h-32 text-base font-normal" placeholder="e.g. Please call me when you are free" />

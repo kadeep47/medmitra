@@ -19,5 +19,5 @@ Rules:
 - Never use guilt or fear to get someone to take a medicine.
 - Keep replies short and simple. Use Hinglish if the user does.`;
 
-export const aiUnavailableText = (name: string): string =>
-  `The AI could not reply just now. ${name} has not seen your message. If you need something, please call them.`;
+export const aiUnavailableText = (name: string, hasKey: boolean): string =>
+  `${hasKey ? 'The AI could not reply just now.' : 'The AI is not set up. It needs a Gemini API key, which you can add in Profile.'} ${name} has not seen your message. If you need something, please call them.`;

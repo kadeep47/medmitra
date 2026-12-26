@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { Reminder } from '../types';
-import { alertDays, alertKey, currentDose, doseState, keepRecentKeys, recordAction, hasSeveralDoses, shouldRing, toReminders } from './reminders';
+import { alertDays, alertKey, currentDose, doseState, keepRecentKeys, recordAction, undoAction, hasSeveralDoses, shouldRing, toReminders } from './reminders';
 
 const at = (hhmm: string, day = 28) => new Date(`2026-12-${day}T${hhmm}:00`); // 28 Dec 2026 is a Monday
 const med = (over: Partial<Reminder> = {}): Reminder => ({
@@ -101,8 +101,18 @@ describe('around midnight', () => {
 
   it("marking last night's dose does not silence tonight's", () => {
     const marked = recordAction(night(), 'taken', '2026-12-28');
-    expect(doseState(marked, at('00:10', 29))).toBe('upcoming');
+    // Still shown as last night's, so a second tap can't be saved for tonight.
+    expect(currentDose(marked, at('00:10', 29))).toMatchObject({ state: 'done', date: '2026-12-28' });
+    expect(currentDose(marked, at('00:55', 29))).toMatchObject({ state: 'upcoming', date: '2026-12-29' });
     expect(doseState(marked, at('23:55', 29))).toBe('due');
+  });
+
+  it("a wrong tap on last night's dose can be undone, without touching other days", () => {
+    const marked = recordAction(recordAction(night(), 'taken', '2026-12-27'), 'skipped', '2026-12-28');
+    const undone = undoAction(marked, '2026-12-28');
+    expect(undone.history).toEqual([{ date: '2026-12-27', status: 'taken' }]);
+    expect(currentDose(undone, at('00:10', 29))).toMatchObject({ state: 'due', date: '2026-12-28' });
+    expect(undoAction(marked, '2026-12-27').lastActionDate).toBe('2026-12-28');
   });
 
   it('marking an older dose keeps what was already marked for today', () => {

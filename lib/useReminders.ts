@@ -34,8 +34,11 @@ export interface DueReminder extends Reminder {
   doseDate: string;
 }
 
+const NONE: Reminder[] = [];
+
 /** Watches the clock while the app is open, and rings and notifies when a reminder is due. */
-export const useReminders = (medications: Reminder[]) => {
+export const useReminders = (loaded: Reminder[] | undefined) => {
+  const medications = loaded ?? NONE;
   const [now, setNow] = useState(() => new Date());
   const [saved, setSaved] = useState(load);
   const lastRing = useRef(0);
@@ -77,8 +80,9 @@ export const useReminders = (medications: Reminder[]) => {
   const dueIds = due.map(m => m.id).join('|');
 
   useEffect(() => {
-    void closeAllExcept(due.map(m => m.id));
-  }, [dueIds]);
+    // Before the data loads nothing looks due, but a notification may still be needed.
+    if (loaded) void closeAllExcept(due.map(m => m.id));
+  }, [dueIds, !loaded]);
 
   useEffect(() => {
     dueKeys.current = due.map(m => alertKey(m, now, saved.snoozed[m.id]));

@@ -3,12 +3,12 @@ import { BarChart2, Loader2, MessageCircle, Pill, User, Users } from 'lucide-rea
 
 import { Message, RelationFolder, Reminder, UserData } from './types';
 
-import { clearUserApiKey, generatePersonaChatReply, getUserApiKey, parseSchedule, setUserApiKey } from './services/geminiService';
+import { clearUserApiKey, generatePersonaChatReply, getUserApiKey, hasApiKey, parseSchedule, setUserApiKey } from './services/geminiService';
 import { toLocalDateString } from './data/ram_prasad/adherence';
 import { buildCalendar } from './lib/calendar';
 import { todaySummary } from './lib/familyMessage';
-import { aiUnavailableText } from './lib/persona';
-import { recordAction, toReminders } from './lib/reminders';
+import { aiUnavailableText, isClinician } from './lib/persona';
+import { recordAction, toReminders, undoAction } from './lib/reminders';
 import { useReminders } from './lib/useReminders';
 
 import { alertStatus, enableAlerts } from './services/alerts';
@@ -27,8 +27,6 @@ import { MedsView } from './components/MedsView';
 import { ReminderAlert } from './components/ReminderAlert';
 import { StatsView } from './components/StatsView';
 import { ProfileView } from './components/ProfileView';
-
-const NO_REMINDERS: Reminder[] = [];
 
 type Tab = 'chats' | 'family' | 'meds' | 'stats' | 'profile';
 
@@ -59,7 +57,7 @@ export default function App() {
 
   // Reminder alerts
   const [alerts, setAlerts] = useState(alertStatus);
-  const { now, due, doses, snooze } = useReminders(data?.medications ?? NO_REMINDERS);
+  const { now, due, doses, snooze } = useReminders(data?.medications);
 
   // --- Initialization ---
 
@@ -246,7 +244,7 @@ export default function App() {
             id: (Date.now() + 2).toString(),
             senderId: 'system',
             type: 'text',
-            content: aiUnavailableText(relation.info.name),
+            content: aiUnavailableText(relation.info.name, hasApiKey()),
             timestamp: Date.now(),
             isRead: false
         };
@@ -274,19 +272,10 @@ export default function App() {
       });
   };
 
-  const handleMedUndo = (id: string) => {
-      const today = toLocalDateString();
-      setData(prev => {
-          if (!prev) return null;
-          return {
-              ...prev,
-              medications: prev.medications.map(m => m.id === id ? {
-                  ...m,
-                  lastActionDate: undefined,
-                  lastActionStatus: undefined,
-                  history: m.history.filter(h => h.date !== today)
-              } : m)
-          }
+  const handleMedUndo = (id: string, doseDate: string) => {
+      setData(prev => prev && {
+          ...prev,
+          medications: prev.medications.map(m => m.id === id ? undoAction(m, doseDate) : m)
       });
   };
 
@@ -444,7 +433,7 @@ export default function App() {
             />
           ) : (
             <ChatsView 
-              relations={relationsList}
+              relations={relationsList.filter(r => !isClinician(r.info.name, r.info.relationship))}
               onOpenChat={handleOpenChat}
               onGoToFamily={() => setActiveTab('family')}
             />
@@ -463,12 +452,11 @@ export default function App() {
           <MedsView
             medications={medications}
             doses={doses}
-            today={toLocalDateString(now)}
             alerts={alerts}
             onEnableAlerts={async () => setAlerts(await enableAlerts())}
             onAddToCalendar={handleAddToCalendar}
             onMedAction={(id, action) => handleMedAction(id, action, doses[id]?.date ?? toLocalDateString(now))}
-            onMedUndo={handleMedUndo}
+            onMedUndo={id => handleMedUndo(id, doses[id]?.date ?? toLocalDateString(now))}
             onAddSchedule={handleAddSchedule}
             onAddManually={() => setDialog({ kind: 'add-reminder' })}
             onRemove={handleRemoveReminder}

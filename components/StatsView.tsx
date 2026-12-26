@@ -80,7 +80,7 @@ export const StatsView = ({ medications, onExportCSV }: StatsViewProps) => {
                               <XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} interval={2} />
                               <YAxis fontSize={12} tickLine={false} axisLine={false} domain={[0, 100]} />
                               <Tooltip cursor={{stroke: '#e2e8f0'}} contentStyle={{borderRadius:'8px', border:'none', boxShadow:'0 4px 6px -1px rgb(0 0 0 / 0.1)'}} />
-                              <Line type="monotone" dataKey="percentage" name="% taken" stroke="#10b981" strokeWidth={3} dot={false} activeDot={{r: 6}} />
+                              <Line type="monotone" dataKey="percentage" name="% taken" stroke="#10b981" strokeWidth={3} dot={{ r: 3 }} activeDot={{r: 6}} />
                           </LineChart>
                       )}
                   </ResponsiveContainer>

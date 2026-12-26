@@ -63,11 +63,15 @@ const doseOn = (r: Reminder, day: Date, now: Date, snoozedUntil: number): Dose =
   return as(now.getTime() < start + ALERT_WINDOW_MIN * 60_000 ? 'due' : 'late');
 };
 
-/** The dose to show now: last night's if it is still due after midnight, otherwise today's. */
+/**
+ * The dose to show now: last night's while its alert would still be running after midnight,
+ * otherwise today's. A marked one stays too, or a second tap would be saved for tonight.
+ */
 export const currentDose = (r: Reminder, now: Date, snoozedUntil = 0): Dose => {
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
   const last = doseOn(r, yesterday, now, snoozedUntil);
-  return last.state === 'due' || last.state === 'snoozed' ? last : doseOn(r, now, now, snoozedUntil);
+  const justDone = last.state === 'done' && now.getTime() < last.start + ALERT_WINDOW_MIN * 60_000;
+  return last.state === 'due' || last.state === 'snoozed' || justDone ? last : doseOn(r, now, now, snoozedUntil);
 };
 
 export const doseState = (r: Reminder, now: Date, snoozedUntil = 0): DoseState => currentDose(r, now, snoozedUntil).state;
@@ -77,6 +81,13 @@ export const recordAction = (r: Reminder, action: 'taken' | 'skipped', date: str
   ...r,
   ...(r.lastActionDate && r.lastActionDate > date ? {} : { lastActionDate: date, lastActionStatus: action }),
   history: [...r.history.filter(e => e.date !== date), { date, status: action }]
+});
+
+/** Removes the action for one day only. */
+export const undoAction = (r: Reminder, date: string): Reminder => ({
+  ...r,
+  ...(r.lastActionDate === date ? { lastActionDate: undefined, lastActionStatus: undefined } : {}),
+  history: r.history.filter(e => e.date !== date)
 });
 
 /** Identifies one alert, so that it isn't sent twice. */

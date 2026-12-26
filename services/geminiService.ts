@@ -34,6 +34,8 @@ export const clearUserApiKey = () => {
   }
 };
 
+export const hasApiKey = (): boolean => !!(getUserApiKey() || ENV_API_KEY);
+
 let cachedKey = '';
 let cachedClient: GoogleGenAI | null = null;
 
@@ -81,7 +83,7 @@ export const parseSchedule = async (input: string) => {
     return JSON.parse(response.text || "[]");
   } catch (error) {
     console.error("Schedule Parse Error:", error);
-    alert(getUserApiKey() || ENV_API_KEY
+    alert(hasApiKey()
       ? 'The AI could not read that just now. Please try again, or use "Add without AI".'
       : 'The AI needs a Gemini API key, which you can add in Profile. Or use "Add without AI".');
     return [];

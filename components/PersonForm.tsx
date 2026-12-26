@@ -23,7 +23,7 @@ interface PersonFormProps {
 const EMPTY: PersonDetails = { name: '', relationship: '', phone: '', age: '', personality: '' };
 
 export const PersonForm = ({ initial, emergency, onSave, onDelete }: PersonFormProps) => {
-  const [person, setPerson] = useState<PersonDetails>({ ...EMPTY, ...initial });
+  const [person, setPerson] = useState<PersonDetails>({ ...EMPTY, ...initial, phone: initial?.phone ?? '' });
   const [phoneError, setPhoneError] = useState(false);
 
   const submit = (e: React.FormEvent) => {

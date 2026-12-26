@@ -13,7 +13,7 @@ Format: Keep-a-Changelog-ish, newest first. Commit hashes refer to this repo's `
 - Real messages to family: a phone number per person, a message window with an optional list of today's medicines, WhatsApp and call buttons.
 - Add a reminder without AI, and remove one.
 - Your own emergency contact, and a 112 button.
-- 26 browser tests that open every tab and window, with accessibility checks. CI runs them, and fails on serious known package problems.
+- 29 browser tests that open every tab and window, with accessibility checks. CI runs them, and fails on serious known package problems.
 
 ### Fixed
 - "AI chat" in the Family tab did nothing.
@@ -25,6 +25,9 @@ Format: Keep-a-Changelog-ish, newest first. Commit hashes refer to this repo's `
 - Without a Gemini key, what the user typed was still sent to Google with a dummy key.
 - Pale text, small tab labels, unnamed buttons, and chats that could not be scrolled with a keyboard.
 - A reminder could be hidden behind an open window.
+- After midnight, a second tap on last night's dose was saved for the next night, which silenced its alarm. A wrong tap could not be undone.
+- Reloading while a dose was due closed its notification for good.
+- Doctors appeared in the AI chat list. They can be messaged from Family.
 - Wording: Aarav is a son's son, so he now says "Dadaji" and not "Nanu". Rohan and Priya's ages fit a ten-year-old's parents.
 - `es-toolkit` and `vitest` updated for known security problems. Node 22.12 or newer is now needed.
 

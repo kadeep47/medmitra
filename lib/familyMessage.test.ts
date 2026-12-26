@@ -20,4 +20,11 @@ it('says only what is known about each medicine', () => {
   ])).toBe('My medicines today:\n- A, 09:00: taken\n- B, 09:00: skipped\n- C, 09:00: not marked yet\n- D, 20:00: planned for later');
 });
 
+it('never leaves out a medicine without saying so', () => {
+  expect(summary([
+    med({ id: 'a', name: 'A', frequency: 'Every 2 days' }),
+    med({ id: 'b', name: 'B', createdAt: new Date(2026, 11, 28, 11, 0).getTime() })
+  ])).toBe('My medicines today:\n- A, 09:00 (Every 2 days): no alarm set\n- B, 09:00: added today, after this time');
+});
+
 it('handles a day with none', () => expect(summary([])).toContain('no medicines planned'));

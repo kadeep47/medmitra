@@ -1,7 +1,6 @@
-import { Stethoscope, Users } from 'lucide-react';
+import { Users } from 'lucide-react';
 
 import { RelationFolder } from '../types';
-import { isClinician } from '../lib/persona';
 import { formatWhen } from '../lib/utils';
 import { Avatar } from './Avatar';
 
@@ -29,7 +28,6 @@ export const ChatsView = ({ relations, onOpenChat, onGoToFamily }: ChatsViewProp
          .map(folder => {
             const { info, chat, unreadCount } = folder;
             const lastMsg = chat[chat.length - 1];
-            const isDoctor = isClinician(info.name, info.relationship);
 
             return (
                 <button key={info.id} onClick={() => onOpenChat(info.id)} className="w-full text-left flex items-center p-4 border-b border-slate-100 hover:bg-slate-50 cursor-pointer transition-colors active:bg-slate-100">
@@ -39,7 +37,6 @@ export const ChatsView = ({ relations, onOpenChat, onGoToFamily }: ChatsViewProp
                             <span className="font-bold text-slate-800 text-lg flex items-center">
                                 {info.name}
                                 <span className="ml-2 text-xs font-bold bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">AI</span>
-                                {isDoctor && <Stethoscope className="w-4 h-4 ml-1 text-blue-600" />}
                             </span>
                             <span className="text-xs text-slate-600">{lastMsg ? formatWhen(lastMsg.timestamp) : 'New'}</span>
                         </span>

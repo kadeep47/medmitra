@@ -41,7 +41,7 @@ export const ChatDetailView = ({ folder, onBack, onSendMessage }: ChatDetailView
            </div>
            <p className="bg-amber-100 text-slate-900 text-base p-3 border-b border-amber-300">
               {isDoctor
-                ? 'This is not a real doctor. MediMitra does not imitate doctors, so you cannot chat here. Please call your doctor or pharmacist.'
+                ? `MediMitra does not imitate doctors, so there is no AI chat here. To reach ${info.name}, use the Family tab.`
                 : `These replies are written by AI, not by ${info.name}. ${info.name} cannot see this chat. To reach ${info.name}, use the Family tab.`}
            </p>
            <div role="log" aria-label="Messages" tabIndex={0} className="flex-1 overflow-y-auto p-4 space-y-3">

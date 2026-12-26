@@ -117,6 +117,6 @@ See [CHANGELOG.md](CHANGELOG.md) for the full repair/feature history.
 - **Charts are empty** → you may have old persisted data; use *Profile →
   Reset demo*
 - **AI features fail instantly** → no API key configured (see Getting Started);
-  check the console for `[MediMitra] GEMINI API key is not set`
+  check the console for `No Gemini API key is set`
 - **App stuck loading** → private-browsing storage blocking now shows a clear
   error screen with a manual reset button instead of reloading forever

@@ -39,7 +39,7 @@ describe('chat screens', () => {
 
 describe('reminder screens', () => {
   const meds = (r: Reminder, state: any) => renderToStaticMarkup(
-    <MedsView medications={[r]} doses={{ r1: { state, date: '2026-12-28', start: 0 } }} today="2026-12-28" alerts="off" onEnableAlerts={noop} onAddToCalendar={noop}
+    <MedsView medications={[r]} doses={{ r1: { state, date: '2026-12-28', start: 0 } }} alerts="off" onEnableAlerts={noop} onAddToCalendar={noop}
       onMedAction={noop} onMedUndo={noop} onAddSchedule={async () => true} onAddManually={noop} onRemove={noop} />);
 
   it('shows what is due with clear choices', () => {

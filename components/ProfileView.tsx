@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Droplet, Key, Phone, PlayCircle, Ruler, Scale, ShieldCheck, User } from 'lucide-react';
 
 import { UserProfile } from '../types';
+import { formatPhone } from '../lib/phone';
 import { Avatar } from './Avatar';
 
 interface ProfileViewProps {
@@ -55,7 +56,7 @@ export const ProfileView = ({ profile, onResetDemo, onEditEmergency, apiKeyConfi
           {contactPhone ? (
               <>
                   <a href={`tel:${contactPhone}`} className="w-full bg-white text-red-900 py-4 rounded-xl text-lg font-bold border-2 border-red-300 flex items-center justify-center"><Phone className="w-5 h-5 mr-2" /> Call {profile.medical.emergencyContactName}</a>
-                  <p className="text-sm text-red-900">{profile.medical.emergencyContactRelation} • {contactPhone}</p>
+                  <p className="text-sm text-red-900">{profile.medical.emergencyContactRelation} • {formatPhone(contactPhone)}</p>
               </>
           ) : (
               <p className="text-red-900">No emergency contact yet.</p>

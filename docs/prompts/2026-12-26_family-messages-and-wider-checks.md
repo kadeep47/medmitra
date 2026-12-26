@@ -8,7 +8,7 @@
 1. [prompt kept private] In short: keep adding checks for everything, including wording, tabs, doctors, calendar and messages to actual family; act on CodeRabbit's findings; fix CI; push and merge; and do what is best for the project.
 
 ## Approach
-Browser tests were written first: 15 of the first 18 failed. Every screen was then read, which found more problems than the tests did. Accessibility is checked with axe on every tab and window.
+Browser tests were written first: 15 of the first 18 failed. Every screen was then read, which found more problems than the tests did. Accessibility is checked with axe on every tab and window. A second agent then reviewed the change and found eight more problems, mostly around midnight, phone numbers and reloads. All were fixed test-first.
 
 ## Outcome
 See "2026-12-26 (third update)" in `CHANGELOG.md`, and `docs/decisions.md`.

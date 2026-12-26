@@ -90,6 +90,47 @@ test.describe('reminders', () => {
     await expect(alertCard(page)).toHaveCount(0);
   });
 
+  test("a dose marked after midnight shows as done, can be undone, and leaves tonight's alone", async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-28T23:50:00+05:30') });
+    await page.goto('/');
+    await tab(page, 'meds');
+    await page.getByRole('button', { name: 'Add without AI' }).click();
+    await page.getByLabel('Name').fill('Night pill');
+    await page.getByLabel('Time').fill('23:55');
+    await page.getByRole('button', { name: 'Save reminder' }).click();
+    await page.clock.runFor(20 * 60_000);
+    await page.getByRole('button', { name: 'Mark Night pill as skipped' }).click();
+    await expect(page.getByRole('button', { name: 'Mark Night pill as taken' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Undo for Night pill' }).click();
+    await alertCard(page).getByRole('button', { name: 'Taken' }).click();
+    await page.clock.fastForward(23 * 3_600_000 + 46 * 60_000);
+    await page.clock.runFor(6000);
+    await expect(alertCard(page)).toContainText('Night pill');
+  });
+
+  test('a reload does not close the notification while the dose is due', async ({ page, context }) => {
+    await context.grantPermissions(['notifications']);
+    // A fixed list: browsers running side by side can clear each other's real notifications.
+    await page.addInitScript(() => {
+      localStorage.setItem('mm_alerts_enabled', '1');
+      const w = window as any;
+      w.closedTags = [];
+      ServiceWorkerRegistration.prototype.getNotifications = async () => {
+        w.listChecked = true;
+        return [{ tag: 'r1', close: () => w.closedTags.push('r1') }] as any;
+      };
+    });
+    await page.clock.install({ time: new Date('2026-12-28T09:01:00+05:30') });
+    await page.goto('/');
+    // Once saved as sent, it is never shown again, so closing it would be for good.
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('mm_reminder_alerts'))).toContain('r1|');
+    await page.reload();
+    await expect(alertCard(page)).toBeVisible();
+    await expect.poll(() => page.evaluate(() => (window as any).listChecked)).toBe(true);
+    await page.clock.runFor(6000);
+    expect(await page.evaluate(() => (window as any).closedTags)).toEqual([]);
+  });
+
   test('snooze hides the card and brings it back after 10 minutes', async ({ page }) => {
     await page.clock.install({ time: new Date('2026-12-28T09:01:00+05:30') });
     await page.goto('/');
@@ -196,6 +237,7 @@ test.describe('family', () => {
     await page.getByLabel('Your message').fill('Please call me & bring tea');
     await expect(page.getByRole('link', { name: 'Open in WhatsApp' }))
       .toHaveAttribute('href', 'https://wa.me/12025550123?text=Please%20call%20me%20%26%20bring%20tea');
+    await expect(page.getByText('+12025550123')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Call Rohan' })).toHaveAttribute('href', 'tel:+12025550123');
     await page.getByRole('button', { name: "Add today's medicines" }).click();
     await expect(page.getByLabel('Your message')).toHaveValue(/BP Tablet/);
@@ -212,6 +254,9 @@ test.describe('family', () => {
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('button', { name: 'Send Dr. Rao a real message' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'AI chat with Dr. Rao' })).toHaveCount(0);
+    await tab(page, 'chats');
+    await expect(page.getByText('Aarav')).toBeVisible();
+    await expect(page.getByText('Dr. Rao')).toHaveCount(0);
   });
 
   test('a new name is not sent to any other website', async ({ page }) => {
@@ -225,6 +270,13 @@ test.describe('family', () => {
     await page.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('heading', { name: /Soniya/ })).toBeVisible();
     expect(outside).toEqual([]);
+
+    // Editing right away, before any reload.
+    await page.getByRole('button', { name: 'Edit Soniya' }).click();
+    await page.getByLabel('Name').fill('Sonia');
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('heading', { name: /Sonia/ })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 });
 
@@ -246,11 +298,17 @@ test.describe('profile', () => {
   });
 
   test('reset brings the demo back', async ({ page }) => {
-    await page.goto('/');
-    await tab(page, 'profile');
     page.on('dialog', d => d.accept());
+    await page.goto('/');
+    await tab(page, 'family');
+    await page.getByRole('button', { name: 'Edit Rohan' }).click();
+    await page.getByRole('button', { name: 'Remove' }).click();
+    await expect(page.getByRole('heading', { name: /Rohan/ })).toHaveCount(0);
+    await tab(page, 'profile');
     await page.getByRole('button', { name: 'Reset demo' }).click();
     await expect(page.getByRole('heading', { name: 'MediMitra Chats' })).toBeVisible();
+    await tab(page, 'family');
+    await expect(page.getByRole('heading', { name: /Rohan/ })).toBeVisible();
   });
 });
 
@@ -260,4 +318,20 @@ test('stats downloads a report', async ({ page }) => {
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: /Download/ }).click();
   expect((await download).suggestedFilename()).toBe('medimitra_history.csv');
+});
+
+test('the 30-day chart shows a medicine taken once a week', async ({ page }) => {
+  await page.clock.install({ time: BEFORE_NINE });
+  await page.goto('/');
+  await page.evaluate(() => {
+    const key = 'mm_user_ram_prasad';
+    const d = JSON.parse(localStorage.getItem(key)!);
+    d.medications = [{ ...d.medications[0], frequency: 'Monday', history: ['07', '14', '21'].map(x => ({ date: `2026-12-${x}`, status: 'taken' })) }];
+    localStorage.setItem(key, JSON.stringify(d));
+  });
+  await page.reload();
+  await tab(page, 'stats');
+  await page.getByRole('button', { name: '30 days' }).click();
+  await page.clock.runFor(3000);
+  await expect(page.locator('.recharts-line-dot')).toHaveCount(3);
 });

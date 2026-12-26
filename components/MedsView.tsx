@@ -8,8 +8,6 @@ import { Reminder } from '../types';
 interface MedsViewProps {
   medications: Reminder[];
   doses: Record<string, Dose>;
-  /** Local date, YYYY-MM-DD */
-  today: string;
   alerts: AlertStatus;
   onEnableAlerts: () => void;
   onAddToCalendar: () => void;
@@ -21,12 +19,10 @@ interface MedsViewProps {
   onRemove: (r: Reminder) => void;
 }
 
-// Reminders with today's action already logged sort to the bottom.
-const compareByTodayAction = (today: string) => (a: Reminder, b: Reminder) =>
-  Number(a.lastActionDate === today) - Number(b.lastActionDate === today);
-
-export const MedsView = ({ medications, doses, today, alerts, onEnableAlerts, onAddToCalendar, onMedAction, onMedUndo, onAddSchedule, onAddManually, onRemove }: MedsViewProps) => {
-  const sorted = [...medications].sort(compareByTodayAction(today));
+export const MedsView = ({ medications, doses, alerts, onEnableAlerts, onAddToCalendar, onMedAction, onMedUndo, onAddSchedule, onAddManually, onRemove }: MedsViewProps) => {
+  // Marked doses go to the bottom.
+  const isDone = (r: Reminder) => doses[r.id]?.state === 'done';
+  const sorted = [...medications].sort((a, b) => Number(isDone(a)) - Number(isDone(b)));
 
   const [scheduleInput, setScheduleInput] = useState('');
   const [isAddingSchedule, setIsAddingSchedule] = useState(false);
@@ -90,7 +86,8 @@ export const MedsView = ({ medications, doses, today, alerts, onEnableAlerts, on
           <div className="space-y-3 pb-24">
               {sorted.length === 0 && <p className="text-center text-slate-600 p-6">No reminders yet. Add one above.</p>}
               {sorted.map(r => {
-                  const done = r.lastActionDate === today;
+                  const done = isDone(r);
+                  const status = r.history.find(h => h.date === doses[r.id]?.date)?.status ?? r.lastActionStatus;
                   return (
                       <div key={r.id} className={`p-4 rounded-xl border border-slate-200 shadow-sm ${done ? 'bg-slate-100' : 'bg-white'}`}>
                           <div className="flex justify-between items-start">
@@ -112,8 +109,8 @@ export const MedsView = ({ medications, doses, today, alerts, onEnableAlerts, on
                                   </div>
                               ) : (
                                   <div className="flex items-center gap-2">
-                                      <div className={`px-3 py-1 rounded-full text-xs font-bold ${r.lastActionStatus === 'taken' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700'}`}>
-                                          {r.lastActionStatus === 'taken' ? 'Taken' : 'Skipped'}
+                                      <div className={`px-3 py-1 rounded-full text-xs font-bold ${status === 'taken' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700'}`}>
+                                          {status === 'taken' ? 'Taken' : 'Skipped'}
                                       </div>
                                       <button onClick={() => onMedUndo(r.id)} className="p-3 text-slate-600 hover:text-slate-600 bg-white rounded-full border border-slate-200 hover:border-slate-400" aria-label={`Undo for ${r.name}`}><RotateCcw className="w-4 h-4" /></button>
                                   </div>
