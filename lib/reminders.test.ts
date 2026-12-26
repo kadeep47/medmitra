@@ -115,6 +115,19 @@ describe('around midnight', () => {
     expect(undoAction(marked, '2026-12-27').lastActionDate).toBe('2026-12-28');
   });
 
+  it("a finished dose never hides today's when that is due", () => {
+    // Yesterday's 09:00 dose was put off until 08:50 today, then taken.
+    const until = at('08:50', 29).getTime();
+    const taken = recordAction(med({ time: '09:00' }), 'taken', '2026-12-28');
+    expect(currentDose(taken, at('08:55', 29), until)).toMatchObject({ state: 'done', date: '2026-12-28' });
+    expect(currentDose(taken, at('09:01', 29), until)).toMatchObject({ state: 'due', date: '2026-12-29' });
+  });
+
+  it('keeps a finished weekday dose on screen just after midnight', () => {
+    const monday = recordAction(night({ frequency: 'Monday' }), 'taken', '2026-12-28');
+    expect(currentDose(monday, at('00:10', 29))).toMatchObject({ state: 'done', date: '2026-12-28' });
+  });
+
   it('marking an older dose keeps what was already marked for today', () => {
     const both = recordAction(recordAction(night(), 'taken', '2026-12-29'), 'skipped', '2026-12-28');
     expect(both.lastActionDate).toBe('2026-12-29');

@@ -12,14 +12,14 @@ export default defineConfig({
     ...devices['Pixel 7'],
     // Full Chromium: the lighter headless one cannot show notifications.
     channel: 'chromium',
-    baseURL: 'http://127.0.0.1:4173',
+    baseURL: 'http://127.0.0.1:4319',
     timezoneId: 'Asia/Kolkata',
     locale: 'en-IN',
     trace: 'retain-on-failure'
   },
   webServer: {
-    command: 'npx vite preview --host 127.0.0.1 --port 4173 --strictPort',
-    url: 'http://127.0.0.1:4173',
+    command: 'npx vite preview --host 127.0.0.1 --port 4319 --strictPort',
+    url: 'http://127.0.0.1:4319',
     reuseExistingServer: false
   }
 });

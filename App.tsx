@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { BarChart2, Loader2, MessageCircle, Pill, User, Users } from 'lucide-react';
 
 import { Message, RelationFolder, Reminder, UserData } from './types';
@@ -9,7 +9,7 @@ import { buildCalendar } from './lib/calendar';
 import { todaySummary } from './lib/familyMessage';
 import { aiUnavailableText, isClinician } from './lib/persona';
 import { recordAction, toReminders, undoAction } from './lib/reminders';
-import { useReminders } from './lib/useReminders';
+import { clearReminderAlerts, useReminders } from './lib/useReminders';
 
 import { alertStatus, enableAlerts } from './services/alerts';
 import { nanuRepo } from './services/repository';
@@ -37,6 +37,18 @@ type Dialog =
   | { kind: 'add-reminder' }
   | { kind: 'emergency' };
 
+/** What an open window was filled in from. If this changes in another tab, saving would undo that change. */
+const dialogSource = (dialog: Dialog | null, data: UserData | null): string => {
+  if (!dialog || !data) return '';
+  if (dialog.kind === 'emergency') {
+    const m = data.profile.medical;
+    return JSON.stringify([m.emergencyContactName, m.emergencyContactRelation, m.emergencyContactPhone]);
+  }
+  if (dialog.kind === 'edit-member') return JSON.stringify(data.relations[dialog.id]?.info ?? null);
+  if (dialog.kind === 'real-message') return JSON.stringify([data.relations[dialog.id]?.info.name, data.relations[dialog.id]?.info.phone]);
+  return '';
+};
+
 export default function App() {
   // --- State ---
   const [activeTab, setActiveTab] = useState<Tab>('chats');
@@ -48,6 +60,11 @@ export default function App() {
 
   // The open window, if any
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const [notice, setNotice] = useState('');
+  const latest = useRef({ dialog, data });
+  latest.current = { dialog, data };
+  /** Data read from storage. It is never written back, or it could undo a newer change by another tab. */
+  const fromStorage = useRef<UserData | null>(null);
 
   // Fatal load error (e.g. localStorage blocked) — shown with a manual reset option
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -65,6 +82,7 @@ export default function App() {
     // Initial Load via Repository
     try {
       const d = nanuRepo.load();
+      fromStorage.current = d;
       setData(d);
     } catch (e) {
       console.error("Failed to load data:", e);
@@ -78,7 +96,7 @@ export default function App() {
 
   // Persistence Hook
   React.useEffect(() => {
-    if (data) {
+    if (data && data !== fromStorage.current) {
       nanuRepo.save(data);
     }
   }, [data]);
@@ -86,7 +104,15 @@ export default function App() {
   // Another tab changed the data. Without this, saving here would undo it.
   React.useEffect(() => {
     const sync = (e: StorageEvent) => {
-      if (e.key === nanuRepo.storageKey() && e.newValue) setData(nanuRepo.load());
+      if (e.key !== nanuRepo.storageKey() || !e.newValue) return;
+      const next = nanuRepo.load();
+      const open = latest.current;
+      if (dialogSource(open.dialog, open.data) !== dialogSource(open.dialog, next)) {
+        setDialog(null);
+        setNotice('This person was changed in another tab, so the window was closed. Please check the details and open it again.');
+      }
+      fromStorage.current = next;
+      setData(next);
     };
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
@@ -97,6 +123,7 @@ export default function App() {
       setIsLoading(true);
       setLoadingText("Restoring the demo...");
       nanuRepo.reset();
+      clearReminderAlerts();
       window.location.reload();
     }
   };
@@ -113,7 +140,7 @@ export default function App() {
       <p className="text-red-700 font-bold text-lg mb-2">Could not load MediMitra</p>
       <p className="text-slate-600 mb-6 max-w-xs">{loadError}</p>
       <button
-        onClick={() => { nanuRepo.reset(); window.location.reload(); }}
+        onClick={() => { nanuRepo.reset(); clearReminderAlerts(); window.location.reload(); }}
         className="bg-emerald-700 text-white px-6 py-3 rounded-xl font-bold hover:bg-emerald-800"
       >
         Reset data and restart
@@ -395,6 +422,15 @@ export default function App() {
     <div className="h-screen flex flex-col bg-slate-50 max-w-md mx-auto shadow-2xl overflow-hidden relative">
       {isLoading && <LoadingOverlay text={loadingText} />}
       
+      <ReminderAlert due={due} onAction={handleMedAction} onSnooze={snooze} />
+      {notice && (
+        <div role="status" className="bg-slate-800 text-white p-4 flex items-center gap-3 shrink-0">
+          <p className="flex-1">{notice}</p>
+          <button onClick={() => setNotice('')} className="bg-white text-slate-900 font-bold px-4 py-3 rounded-lg">OK</button>
+        </div>
+      )}
+
+      <div className="flex-1 min-h-0 relative">
       {dialog?.kind === 'add-member' && (
         <Modal title="Add family member" onClose={() => setDialog(null)}><PersonForm onSave={handleAddMember} /></Modal>
       )}
@@ -405,7 +441,7 @@ export default function App() {
       )}
       {dialog?.kind === 'real-message' && relations[dialog.id]?.info.phone && (
         <Modal title={`Message ${relations[dialog.id].info.name}`} onClose={() => setDialog(null)}>
-          <RealMessage name={relations[dialog.id].info.name} phone={relations[dialog.id].info.phone!} medicineSummary={todaySummary(medications, doses)} />
+          <RealMessage name={relations[dialog.id].info.name} phone={relations[dialog.id].info.phone!} medicineSummary={todaySummary(medications, now)} />
         </Modal>
       )}
       {dialog?.kind === 'add-reminder' && (
@@ -421,8 +457,7 @@ export default function App() {
         </Modal>
       )}
 
-      <ReminderAlert due={due} onAction={handleMedAction} onSnooze={snooze} />
-
+      <div inert={dialog !== null} className="h-full flex flex-col">
       <div className="flex-1 overflow-hidden relative">
         {activeTab === 'chats' && (
           selectedFolder ? (
@@ -491,6 +526,8 @@ export default function App() {
             </button>
         ))}
       </nav>
+      </div>
+      </div>
     </div>
   );
 }

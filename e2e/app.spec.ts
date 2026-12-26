@@ -39,6 +39,7 @@ test.describe('windows and other screens are accessible', () => {
   const screens: Record<string, (page: Page) => Promise<unknown>> = {
     'chat': async page => page.getByRole('button', { name: /Aarav/ }).click(),
     'add family': async page => { await tab(page, 'family'); await page.getByRole('button', { name: 'Add new family member' }).click(); },
+    'edit family': async page => { await tab(page, 'family'); await page.getByRole('button', { name: 'Edit Rohan' }).click(); },
     'real message': async page => {
       await tab(page, 'family');
       await page.getByRole('button', { name: 'Edit Rohan' }).click();
@@ -334,4 +335,91 @@ test('the 30-day chart shows a medicine taken once a week', async ({ page }) => 
   await page.getByRole('button', { name: '30 days' }).click();
   await page.clock.runFor(3000);
   await expect(page.locator('.recharts-line-dot')).toHaveCount(3);
+});
+
+test.describe('two tabs', () => {
+  const KEY = 'mm_user_ram_prasad';
+  const openTwo = async (page: Page) => {
+    const other = await page.context().newPage();
+    for (const p of [page, other]) { await p.goto('/'); await tab(p, 'family'); }
+    return other;
+  };
+  const setPhone = async (page: Page, phone: string) => {
+    await page.getByRole('button', { name: 'Edit Rohan' }).click();
+    await page.getByRole('dialog').getByLabel(/^Phone/).fill(phone);
+    await page.getByRole('button', { name: 'Save' }).click();
+  };
+
+  test('a tab that only watches never writes', async ({ page }) => {
+    await page.goto('/');
+    const writes = await page.evaluate(async key => {
+      let count = 0;
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) { if (k === key) count++; set.call(this, k, v); };
+      const changed = localStorage.getItem(key)!.replace('Rohan', 'Rohit');
+      set.call(localStorage, key, changed);
+      window.dispatchEvent(new StorageEvent('storage', { key, newValue: changed }));
+      await new Promise(r => setTimeout(r, 300));
+      return count;
+    }, KEY);
+    await expect(page.getByText('Rohit')).toBeVisible();
+    expect(writes).toBe(0);
+  });
+
+  test('an open form closes instead of undoing a number changed in another tab', async ({ page }) => {
+    const other = await openTwo(page);
+    await other.getByRole('button', { name: 'Edit Rohan' }).click();
+    await setPhone(page, '+12025550123');
+    await expect(other.getByRole('dialog')).toHaveCount(0);
+    await expect(other.getByText('changed in another tab')).toBeVisible();
+    await expect(other.getByRole('button', { name: 'Send Rohan a real message' })).toBeVisible();
+  });
+
+  test('a message being written is not redirected to a new number', async ({ page }) => {
+    const other = await openTwo(page);
+    await setPhone(page, '+12025550123');
+    await other.getByRole('button', { name: 'Send Rohan a real message' }).click();
+    await other.getByLabel('Your message').fill('Private');
+    await setPhone(page, '+12025550199');
+    await expect(other.getByRole('dialog')).toHaveCount(0);
+  });
+});
+
+test('windows keep keyboard focus, and give it back when closed', async ({ page }) => {
+  await page.goto('/');
+  await tab(page, 'family');
+  const opener = page.getByRole('button', { name: 'Edit Rohan' });
+  await opener.focus();
+  await page.keyboard.press('Enter');
+  for (let i = 0; i < 12; i++) {
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => document.activeElement === document.body || !!document.activeElement?.closest('[role=dialog]'))).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+});
+
+test('a due reminder and an open window are both usable', async ({ page }) => {
+  await page.clock.install({ time: BEFORE_NINE });
+  await page.goto('/');
+  await tab(page, 'meds');
+  await page.getByRole('button', { name: 'Add without AI' }).click();
+  await page.clock.runFor(5 * 60_000 + 6000);
+  const card = (await alertCard(page).boundingBox())!;
+  const dialog = (await page.getByRole('dialog').boundingBox())!;
+  expect(dialog.y).toBeGreaterThanOrEqual(card.y + card.height);
+  await page.getByRole('dialog').getByLabel('Name').fill('Vitamin D');
+  await alertCard(page).getByRole('button', { name: 'Taken' }).click();
+  await expect(page.getByRole('dialog').getByLabel('Name')).toHaveValue('Vitamin D');
+});
+
+test('reset also clears old snoozes and sent alerts', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-28T09:01:00+05:30') });
+  await page.goto('/');
+  await alertCard(page).getByRole('button', { name: 'Remind me in 10 minutes' }).click();
+  await expect(alertCard(page)).toHaveCount(0);
+  await tab(page, 'profile');
+  page.on('dialog', d => d.accept());
+  await page.getByRole('button', { name: 'Reset demo' }).click();
+  await expect(alertCard(page)).toBeVisible();
 });

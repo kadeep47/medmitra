@@ -29,6 +29,15 @@ const save = (s: Saved) => {
   }
 };
 
+/** Part of a reset: the demo reuses the same reminders, so old snoozes would hide them. */
+export const clearReminderAlerts = () => {
+  try {
+    localStorage.removeItem(STORE);
+  } catch {
+    // Nothing was stored.
+  }
+};
+
 export interface DueReminder extends Reminder {
   /** The day the dose was planned for, which is yesterday just after midnight. */
   doseDate: string;

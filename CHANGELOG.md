@@ -13,7 +13,7 @@ Format: Keep-a-Changelog-ish, newest first. Commit hashes refer to this repo's `
 - Real messages to family: a phone number per person, a message window with an optional list of today's medicines, WhatsApp and call buttons.
 - Add a reminder without AI, and remove one.
 - Your own emergency contact, and a 112 button.
-- 29 browser tests that open every tab and window, with accessibility checks. CI runs them, and fails on serious known package problems.
+- 36 browser tests that open every tab and window, with accessibility checks. CI runs them, and fails on serious known package problems.
 
 ### Fixed
 - "AI chat" in the Family tab did nothing.
@@ -24,7 +24,9 @@ Format: Keep-a-Changelog-ish, newest first. Commit hashes refer to this repo's `
 - The 30-day chart showed 0% on days with nothing recorded.
 - Without a Gemini key, what the user typed was still sent to Google with a dummy key.
 - Pale text, small tab labels, unnamed buttons, and chats that could not be scrolled with a keyboard.
-- A reminder could be hidden behind an open window.
+- A reminder could be hidden behind an open window. Both can now be used, and the keyboard stays inside the window.
+- A background tab could write its older copy over a newer change, and an open form could undo a phone number changed in another tab.
+- Resetting the demo kept old snoozes.
 - After midnight, a second tap on last night's dose was saved for the next night, which silenced its alarm. A wrong tap could not be undone.
 - Reloading while a dose was due closed its notification for good.
 - Doctors appeared in the AI chat list. They can be messaged from Family.

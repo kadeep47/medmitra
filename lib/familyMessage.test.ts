@@ -1,13 +1,9 @@
 import { expect, it } from 'vitest';
 import { Reminder } from '../types';
 import { todaySummary } from './familyMessage';
-import { currentDose } from './reminders';
 
 const med = (over: Partial<Reminder>): Reminder => ({ id: 'a', name: 'A', time: '09:00', frequency: 'Daily', type: 'medicine', history: [], ...over });
-const summary = (meds: Reminder[]) => {
-  const now = new Date(2026, 11, 28, 12, 0);
-  return todaySummary(meds, Object.fromEntries(meds.map(m => [m.id, currentDose(m, now)])));
-};
+const summary = (meds: Reminder[], now = new Date(2026, 11, 28, 12, 0)) => todaySummary(meds, now);
 
 it('says only what is known about each medicine', () => {
   expect(summary([
@@ -28,3 +24,8 @@ it('never leaves out a medicine without saying so', () => {
 });
 
 it('handles a day with none', () => expect(summary([])).toContain('no medicines planned'));
+
+it("just after midnight, does not call last night's dose today's", () => {
+  const night = med({ time: '23:55', history: [{ date: '2026-12-27', status: 'taken' }] });
+  expect(summary([night], new Date(2026, 11, 28, 0, 10))).toBe('My medicines today:\n- A, 23:55: planned for later');
+});
