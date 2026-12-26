@@ -108,7 +108,7 @@ never stale.
 - Family can't see the app or get alerts by themselves; that needs accounts and a server
 - Only the emergency contact can be edited in Profile
 - A reminder can't be edited; remove it and add it again
-- No ESLint config yet; CI runs typecheck, unit tests, build and browser tests
+- No ESLint config yet; `bash scripts/check-all.sh` runs every check. GitHub Actions is switched off
 
 See [CHANGELOG.md](CHANGELOG.md) for the full repair/feature history.
 

@@ -2,6 +2,12 @@
 
 Append-only, newest first. Features added, changed, rejected or removed, pivots and design choices. Read this before proposing a feature. To reverse a decision, add a new entry; don't edit the old one.
 
+## 2026-12-26: Checks run on the owner's Mac, not on GitHub
+- **Status:** changed
+- **Context:** the shared rule book switched off GitHub Actions in every repo, because they share one small allowance.
+- **Decision and why:** `scripts/push.sh` runs every check before pushing. `ci.yml` is kept up to date but stays off.
+- **Revisit when:** the rule book changes, or other people start contributing.
+
 ## 2026-12-26: Real family messages go through WhatsApp, and the user presses send
 - **Status:** added
 - **Options considered:** accounts and a chat server; an SMS or WhatsApp business service; opening WhatsApp with the text filled in.

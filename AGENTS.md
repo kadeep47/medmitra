@@ -30,7 +30,7 @@ A senior-friendly medicine and lifestyle reminder app: a client-only React SPA (
 | Resend | not set up |
 
 ## Repo rules
-1. Test first; `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e` must pass (same as CI).
+1. Test first; `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e` must pass. `bash scripts/check-all.sh` runs them all. Push only with `bash scripts/push.sh`, which runs it first: GitHub Actions is switched off for this repo, so put the result in the PR and don't switch it back on.
 2. Public repo: anyone can read it. Never commit secrets, `.env` files, personal data or employer code, and open a PR for every change; the owner reviews and merges.
 3. The Gemini key comes from `.env.local` (`VITE_GEMINI_API_KEY`, see `.env.example`) or the Profile screen. Never commit or log a key; remember the key ships in the client bundle.
 4. Demo data stays fictional, with no phone numbers: a made-up one can belong to a stranger. Never add real patients' names, medicines or health data.

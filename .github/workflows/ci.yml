@@ -4,8 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Lets you start it by hand when GitHub misses a push.
-  workflow_dispatch:
 
 permissions:
   contents: read
