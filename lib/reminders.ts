@@ -36,33 +36,55 @@ export const hasSeveralDoses = (frequency: string): boolean =>
 
 export const isValidTime = (time: string): boolean => TIME.test(time);
 
-const scheduledAt = (r: Reminder, now: Date): number => {
-  const [h, m] = r.time.split(':').map(Number);
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m).getTime();
+const DAY_MS = 86_400_000;
+
+/** One dose on one day. `start` is when its alert began: the planned time, or the end of a snooze. */
+export interface Dose {
+  state: DoseState;
+  date: string;
+  start: number;
+}
+
+const doseOn = (r: Reminder, day: Date, now: Date, snoozedUntil: number): Dose => {
+  const date = toLocalDateString(day);
+  const [h, m] = isValidTime(r.time) ? r.time.split(':').map(Number) : [0, 0];
+  const planned = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m).getTime();
+  // A snooze belongs to the dose it follows, even when it ends after midnight.
+  const snoozed = snoozedUntil > planned && snoozedUntil < planned + DAY_MS;
+  const start = snoozed ? snoozedUntil : planned;
+  const as = (state: DoseState): Dose => ({ state, date, start });
+
+  if (r.lastActionDate === date || r.history.some(e => e.date === date)) return as('done');
+  if (!isValidTime(r.time) || !alertDays(r.frequency)?.includes(day.getDay())) return as('none');
+  // Added after that day's time (compared to the minute): start from the next dose.
+  if (r.createdAt && planned < Math.floor(r.createdAt / 60_000) * 60_000) return as('none');
+  if (now.getTime() < planned) return as('upcoming');
+  if (now.getTime() < start) return as('snoozed');
+  return as(now.getTime() < start + ALERT_WINDOW_MIN * 60_000 ? 'due' : 'late');
 };
 
-/** When the current alert began: the dose time, or the end of today's snooze. */
-export const alertStart = (r: Reminder, now: Date, snoozedUntil = 0): number => {
-  const dose = scheduledAt(r, now);
-  const snoozedToday = toLocalDateString(new Date(snoozedUntil)) === toLocalDateString(now);
-  return snoozedToday ? Math.max(dose, snoozedUntil) : dose;
+/** The dose to show now: last night's if it is still due after midnight, otherwise today's. */
+export const currentDose = (r: Reminder, now: Date, snoozedUntil = 0): Dose => {
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const last = doseOn(r, yesterday, now, snoozedUntil);
+  return last.state === 'due' || last.state === 'snoozed' ? last : doseOn(r, now, now, snoozedUntil);
 };
 
-export const doseState = (r: Reminder, now: Date, snoozedUntil = 0): DoseState => {
-  if (r.lastActionDate === toLocalDateString(now)) return 'done';
-  if (!isValidTime(r.time) || !alertDays(r.frequency)?.includes(now.getDay())) return 'none';
-  const dose = scheduledAt(r, now);
-  // Added after today's time (compared to the minute): start from the next dose.
-  if (r.createdAt && dose < Math.floor(r.createdAt / 60_000) * 60_000) return 'none';
-  if (now.getTime() < dose) return 'upcoming';
-  const start = alertStart(r, now, snoozedUntil);
-  if (now.getTime() < start) return 'snoozed';
-  return now.getTime() < start + ALERT_WINDOW_MIN * 60_000 ? 'due' : 'late';
-};
+export const doseState = (r: Reminder, now: Date, snoozedUntil = 0): DoseState => currentDose(r, now, snoozedUntil).state;
+
+/** Records an action against the day the dose was planned for, which may be yesterday. */
+export const recordAction = (r: Reminder, action: 'taken' | 'skipped', date: string): Reminder => ({
+  ...r,
+  ...(r.lastActionDate && r.lastActionDate > date ? {} : { lastActionDate: date, lastActionStatus: action }),
+  history: [...r.history.filter(e => e.date !== date), { date, status: action }]
+});
 
 /** Identifies one alert, so that it isn't sent twice. */
 export const alertKey = (r: Reminder, now: Date, snoozedUntil = 0): string =>
-  `${r.id}|${r.time}|${alertStart(r, now, snoozedUntil)}`;
+  `${r.id}|${r.time}|${currentDose(r, now, snoozedUntil).start}`;
+
+export const keepRecentKeys = (keys: string[], now: number): string[] =>
+  keys.filter(k => now - Number(k.split('|').pop()) < 2 * DAY_MS);
 
 export const shouldRing = (start: number, now: number, lastRing: number): boolean =>
   now - start <= RING_FOR_MS && now - lastRing >= RING_EVERY_MS;

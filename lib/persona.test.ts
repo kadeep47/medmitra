@@ -4,14 +4,16 @@ import { aiUnavailableText, buildPersonaInstruction, isClinician } from './perso
 
 describe('isClinician', () => {
   it('spots medical roles', () => {
-    for (const r of ['Family Doctor', 'doctor', 'Nurse', 'Pharmacist', 'Cardiologist', 'Dr', 'Pediatrician', 'Dentist']) {
+    for (const r of ['Family Doctor', 'doctor', 'Nurse', 'Pharmacist', 'Cardiologist', 'Dr', 'Pediatrician', 'Dentist', 'Midwife', 'General Practitioner', 'डॉक्टर']) {
       expect(isClinician('Asha', r), r).toBe(true);
     }
     expect(isClinician('Dr. Sharma', 'Friend')).toBe(true);
+    expect(isClinician('Doctor Rao', 'Friend')).toBe(true);
+    expect(isClinician('डॉ. राव', 'मित्र')).toBe(true);
   });
 
   it('leaves family alone', () => {
-    for (const r of ['Grandson', 'Daughter-in-law', 'Son', 'Daughter', 'Friend']) {
+    for (const r of ['Grandson', 'Daughter-in-law', 'Son', 'Daughter', 'Friend', 'Geologist']) {
       expect(isClinician('Priya', r), r).toBe(false);
     }
   });

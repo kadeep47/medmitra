@@ -1,11 +1,11 @@
 import { AlarmClock, Check, Clock, XCircle } from 'lucide-react';
 
 import { SNOOZE_MIN } from '../lib/reminders';
-import { Reminder } from '../types';
+import { DueReminder } from '../lib/useReminders';
 
 interface ReminderAlertProps {
-  due: Reminder[];
-  onAction: (id: string, action: 'taken' | 'skipped') => void;
+  due: DueReminder[];
+  onAction: (id: string, action: 'taken' | 'skipped', doseDate: string) => void;
   onSnooze: (id: string) => void;
 }
 
@@ -21,10 +21,10 @@ export const ReminderAlert = ({ due, onAction, onSnooze }: ReminderAlertProps) =
           </p>
           <p className="text-lg text-slate-800 mt-1">Planned for {r.time}{r.instructions ? `. ${r.instructions}` : ''}</p>
           <div className="flex gap-2 mt-3">
-            <button onClick={() => onAction(r.id, 'taken')} className="flex-[2] bg-emerald-700 text-white text-xl font-bold py-4 rounded-xl flex items-center justify-center hover:bg-emerald-800">
+            <button onClick={() => onAction(r.id, 'taken', r.doseDate)} className="flex-[2] bg-emerald-700 text-white text-xl font-bold py-4 rounded-xl flex items-center justify-center hover:bg-emerald-800">
               <Check className="w-6 h-6 mr-2" /> {r.type === 'medicine' ? 'Taken' : 'Done'}
             </button>
-            <button onClick={() => onAction(r.id, 'skipped')} className="flex-1 bg-white text-slate-800 text-lg font-bold py-4 rounded-xl border-2 border-slate-400 flex items-center justify-center">
+            <button onClick={() => onAction(r.id, 'skipped', r.doseDate)} className="flex-1 bg-white text-slate-800 text-lg font-bold py-4 rounded-xl border-2 border-slate-400 flex items-center justify-center">
               <XCircle className="w-5 h-5 mr-1" /> Skip
             </button>
           </div>

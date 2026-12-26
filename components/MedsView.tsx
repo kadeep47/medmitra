@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { BellRing, CalendarPlus, Check, Clock, Loader2, Pill, RotateCcw, Sparkles, XCircle } from 'lucide-react';
 
-import { alertDays, DoseState, hasSeveralDoses } from '../lib/reminders';
+import { alertDays, Dose, hasSeveralDoses } from '../lib/reminders';
 import { AlertStatus } from '../services/alerts';
 import { Reminder } from '../types';
 
 interface MedsViewProps {
   medications: Reminder[];
-  doseStates: Record<string, DoseState>;
+  doses: Record<string, Dose>;
   /** Local date, YYYY-MM-DD */
   today: string;
   alerts: AlertStatus;
@@ -23,7 +23,7 @@ interface MedsViewProps {
 const compareByTodayAction = (today: string) => (a: Reminder, b: Reminder) =>
   Number(a.lastActionDate === today) - Number(b.lastActionDate === today);
 
-export const MedsView = ({ medications, doseStates, today, alerts, onEnableAlerts, onAddToCalendar, onMedAction, onMedUndo, onAddSchedule }: MedsViewProps) => {
+export const MedsView = ({ medications, doses, today, alerts, onEnableAlerts, onAddToCalendar, onMedAction, onMedUndo, onAddSchedule }: MedsViewProps) => {
   const sorted = [...medications].sort(compareByTodayAction(today));
 
   const [scheduleInput, setScheduleInput] = useState('');
@@ -60,7 +60,7 @@ export const MedsView = ({ medications, doseStates, today, alerts, onEnableAlert
               <button onClick={onAddToCalendar} className="w-full mt-2 bg-white text-slate-800 py-3 rounded-lg font-bold border-2 border-slate-300 flex items-center justify-center hover:bg-slate-50">
                   <CalendarPlus className="w-5 h-5 mr-2" /> Add to my calendar
               </button>
-              <p className="text-xs text-slate-500 mt-2">Medicine names will be visible in your calendar. If you change a reminder here, change it there too.</p>
+              <p className="text-xs text-slate-500 mt-2">Medicine names and instructions will be visible in your calendar. If you change a reminder here, change it there too.</p>
           </div>
           <div className="bg-white p-4 rounded-xl shadow-sm mb-6">
               <textarea
@@ -91,10 +91,10 @@ export const MedsView = ({ medications, doseStates, today, alerts, onEnableAlert
                                   <h4 className={`font-bold text-lg ${done ? 'line-through' : ''}`}>{r.name}</h4>
                                   <p className="text-slate-500 flex items-center text-sm"><Clock className="w-4 h-4 mr-1" /> {r.time} • {r.frequency}</p>
                                   {r.instructions && <p className="text-xs text-orange-600 mt-1">{r.instructions}</p>}
-                                  {doseStates[r.id] === 'late' && (
+                                  {doses[r.id]?.state === 'late' && (
                                       <p className="text-sm font-bold text-red-700 mt-1">Late: planned for {r.time}.{r.type === 'medicine' && ' Not sure about taking it now? Please ask your doctor or pharmacist.'}</p>
                                   )}
-                                  {doseStates[r.id] === 'snoozed' && <p className="text-sm font-bold text-amber-700 mt-1">Will remind you again soon</p>}
+                                  {doses[r.id]?.state === 'snoozed' && <p className="text-sm font-bold text-amber-700 mt-1">Will remind you again soon</p>}
                                   {!alertDays(r.frequency) && <p className="text-sm font-bold text-red-700 mt-1">No alarm: MediMitra only understands "Daily" or named days like "Monday".</p>}
                                   {hasSeveralDoses(r.frequency) && <p className="text-sm font-bold text-red-700 mt-1">Rings only at {r.time}. Add each other time separately.</p>}
                               </div>

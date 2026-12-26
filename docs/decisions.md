@@ -2,6 +2,12 @@
 
 Append-only, newest first. Features added, changed, rejected or removed, pivots and design choices. Read this before proposing a feature. To reverse a decision, add a new entry; don't edit the old one.
 
+## 2026-12-26: No migration for schedules and dates saved before alarms existed
+- **Status:** rejected
+- **Context:** CodeRabbit suggested asking users to reconfirm old schedules, because the app used to guess 09:00 and "Daily", and to handle old UTC dates.
+- **Decision and why:** not done. The repo has no hosted version or known users, and old dates only matter on the first day.
+- **Revisit when:** someone other than the owner has saved data from before this date.
+
 ## 2026-12-26: The AI is open about being an AI
 - **Status:** changed
 - **Context:** the prompt said "Never say you are an AI. Stay in character completely", including for a family doctor.

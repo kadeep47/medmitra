@@ -100,7 +100,6 @@ never stale.
   Ringing when it is closed needs a push server or a native app; until then use the calendar file
 - Alarms work for "Daily" and named weekdays only. Anything else ("Weekly", "every 2 days")
   shows "No alarm" instead of guessing
-- A reminder just before midnight stops at midnight
 - Real family members can't connect; the chats are AI only
 - Search in the chat list is decorative
 - Image/audio message composition is render-only (no composer yet)
