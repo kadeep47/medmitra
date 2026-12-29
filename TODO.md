@@ -33,13 +33,18 @@ _No feature entries yet._
 Implementation work: building, fixing, cleaning up and improving what exists.
 One entry per piece of work, each with why, when and timeline as above.
 
-- [ ] **Codebase cleanup, tech-debt removal and optimisation** — clean up this
-  codebase end to end: remove dead code, duplication and accumulated technical
-  debt from past iterations; check that everything still works and is aligned
-  (build, tests, lint, docs vs behaviour); optimise for better and faster
-  running where it is safe to do so. Record what was changed and verified in
-  this file and `CHANGELOG.md`, tick this box, and only then merge the pull
-  request that introduced this task. Do not merge it before the cleanup is done.
+_No open implementation entries._
+
+## Done
+
+- [x] **Codebase cleanup, tech-debt removal and optimisation** (done `2026-12-29`) —
+  cleaned up this codebase end to end: removed dead code, unused imports and
+  types, fixed AI chat history duplication and minor UI/state bugs, tightened
+  TypeScript compiler checks, aligned docs and script permissions, and verified
+  with `typecheck`, `test`, `audit`, `build`, `test:e2e`, `check-branch-name`,
+  `check-large-files` and `check-tracking`.
+  - **What changed & verified:** see `2026-12-29` in `CHANGELOG.md`,
+    `docs/decisions.md`, and `docs/prompts/2026-12-29_codebase-cleanup-tech-debt.md`.
   - **Why:** every idea here has gone through multiple iterations and changes
     without a dedicated cleanup pass, so debt and misalignment accumulate.
   - **When:** before the next feature iteration on this repo, or whenever an

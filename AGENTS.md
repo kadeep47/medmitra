@@ -7,11 +7,12 @@ A senior-friendly medicine and lifestyle reminder app: a client-only React SPA (
 
 ## Layout
 - `App.tsx`, `index.tsx`: app shell.
-- `components/`: views (meds, chats, family, stats, profile) and shared UI.
-- `services/`: `geminiService.ts` (AI calls), `repository.ts` (local storage).
+- `components/`: views (meds, chats, family, stats, profile), forms, alert banner, and shared UI.
+- `services/`: `geminiService.ts` (AI calls), `repository.ts` (local storage), `alerts.ts` (sound and notifications).
 - `lib/`: utilities with tests next to them.
 - `e2e/`: browser tests of the built app (Playwright, with accessibility checks).
 - `data/`: seeded demo user.
+- `scripts/`: local check and push scripts (`check-all.sh`, `push.sh`, `check-*.sh`).
 
 ## Commands
 - Install: `npm ci`
