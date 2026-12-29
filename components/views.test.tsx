@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
+import { DoseState } from '../lib/reminders';
 import { RelationFolder, Reminder } from '../types';
 import { ChatDetailView } from './ChatDetailView';
 import { ChatsView } from './ChatsView';
@@ -38,7 +39,7 @@ describe('chat screens', () => {
 });
 
 describe('reminder screens', () => {
-  const meds = (r: Reminder, state: any) => renderToStaticMarkup(
+  const meds = (r: Reminder, state: DoseState) => renderToStaticMarkup(
     <MedsView medications={[r]} doses={{ r1: { state, date: '2026-12-28', start: 0 } }} alerts="off" onEnableAlerts={noop} onAddToCalendar={noop}
       onMedAction={noop} onMedUndo={noop} onAddSchedule={async () => true} onAddManually={noop} onRemove={noop} />);
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Send, Sparkles, Stethoscope } from 'lucide-react';
 
 import { RelationFolder } from '../types';

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BarChart2, Download } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 
@@ -10,43 +10,48 @@ interface StatsViewProps {
   onExportCSV: () => void;
 }
 
+interface DailyPoint {
+  name: string;
+  taken: number;
+  skipped: number;
+  total: number;
+}
+
+interface MonthlyPoint {
+  name: string;
+  percentage: number | null;
+}
+
 export const StatsView = ({ medications, onExportCSV }: StatsViewProps) => {
     const [statsViewMode, setStatsViewMode] = useState<'daily' | 'monthly'>('daily');
 
-    // Calculate Stats based on view mode
-    let chartData: any[] = [];
-    const historyFlat = medications.flatMap(m => m.history.map(h => ({...h, medName: m.name})));
+    const { dailyData, monthlyData } = useMemo(() => {
+      const historyFlat = medications.flatMap(m => m.history);
 
-    if (statsViewMode === 'daily') {
-        // Last 7 days breakdown
-        const last7Days = Array.from({length: 7}, (_, i) => {
-            const d = new Date();
-            d.setDate(d.getDate() - (6 - i));
-            return toLocalDateString(d);
-        });
+      const daily: DailyPoint[] = Array.from({ length: 7 }, (_, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() - (6 - i));
+        const date = toLocalDateString(d);
+        const dayRecs = historyFlat.filter(h => h.date === date);
+        const taken = dayRecs.filter(h => h.status === 'taken').length;
+        const skipped = dayRecs.filter(h => h.status === 'skipped').length;
+        return { name: date.substring(5), taken, skipped, total: taken + skipped };
+      });
 
-        chartData = last7Days.map(date => {
-            const dayRecs = historyFlat.filter(h => h.date === date);
-            const taken = dayRecs.filter(h => h.status === 'taken').length;
-            const skipped = dayRecs.filter(h => h.status === 'skipped').length;
-            return { name: date.substring(5), taken, skipped, total: taken+skipped };
-        });
-    } else {
-        // Monthly view (last 30 days) - Adherence Percentage
-        const last30Days = Array.from({length: 30}, (_, i) => {
-            const d = new Date();
-            d.setDate(d.getDate() - (29 - i));
-            return toLocalDateString(d);
-        });
-        chartData = last30Days.map(date => {
-            const dayRecs = historyFlat.filter(h => h.date === date);
-            const taken = dayRecs.filter(h => h.status === 'taken').length;
-            const total = dayRecs.length;
-            // Nothing recorded is a gap in the line, not 0%.
-            const percentage = total > 0 ? Math.round((taken/total)*100) : null;
-            return { name: date.substring(8), percentage };
-        });
-    }
+      const monthly: MonthlyPoint[] = Array.from({ length: 30 }, (_, i) => {
+        const d = new Date();
+        d.setDate(d.getDate() - (29 - i));
+        const date = toLocalDateString(d);
+        const dayRecs = historyFlat.filter(h => h.date === date);
+        const taken = dayRecs.filter(h => h.status === 'taken').length;
+        const total = dayRecs.length;
+        // Nothing recorded is a gap in the line, not 0%.
+        const percentage = total > 0 ? Math.round((taken / total) * 100) : null;
+        return { name: date.substring(8), percentage };
+      });
+
+      return { dailyData: daily, monthlyData: monthly };
+    }, [medications]);
     
     return (
       <div className="p-6 bg-slate-50 h-full overflow-y-auto">
@@ -65,7 +70,7 @@ export const StatsView = ({ medications, onExportCSV }: StatsViewProps) => {
               <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                       {statsViewMode === 'daily' ? (
-                          <BarChart data={chartData}>
+                          <BarChart data={dailyData}>
                               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
                               <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
                               <YAxis fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
@@ -75,7 +80,7 @@ export const StatsView = ({ medications, onExportCSV }: StatsViewProps) => {
                               <Bar dataKey="skipped" name="Skipped" stackId="a" fill="#ef4444" radius={[4,4,0,0]} barSize={20} />
                           </BarChart>
                       ) : (
-                          <LineChart data={chartData}>
+                          <LineChart data={monthlyData}>
                               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
                               <XAxis dataKey="name" fontSize={10} tickLine={false} axisLine={false} interval={2} />
                               <YAxis fontSize={12} tickLine={false} axisLine={false} domain={[0, 100]} />

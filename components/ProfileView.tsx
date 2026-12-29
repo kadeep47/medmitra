@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Droplet, Key, Phone, PlayCircle, Ruler, Scale, ShieldCheck, User } from 'lucide-react';
 
 import { UserProfile } from '../types';

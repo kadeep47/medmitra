@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { aiUnavailableText, buildPersonaInstruction, isClinician } from './persona';
+import { aiUnavailableText, buildChatHistory, buildPersonaInstruction, isClinician } from './persona';
 
 describe('isClinician', () => {
   it('spots medical roles', () => {
@@ -44,4 +44,23 @@ it('says how to turn the AI on when there is no key', () => {
   expect(aiUnavailableText('Aarav', false)).toContain('Profile');
   expect(aiUnavailableText('Aarav', true)).not.toContain('Profile');
   for (const key of [true, false]) expect(aiUnavailableText('Aarav', key)).toContain('has not seen your message');
+});
+
+describe('buildChatHistory', () => {
+  const msg = (id: string, senderId: string, content: string) => ({
+    id, senderId, type: 'text' as const, content, timestamp: 0, isRead: true
+  });
+
+  it('drops system notices and keeps only the last 10 prior messages', () => {
+    const messages = [
+      ...Array.from({ length: 12 }, (_, i) => msg(`m${i}`, i % 2 === 0 ? 'user' : 'f1', `msg ${i}`)),
+      msg('err', 'system', 'The AI could not reply just now.')
+    ];
+    const history = buildChatHistory(messages);
+    expect(history).toHaveLength(10);
+    expect(history[0]).toEqual({ role: 'user', parts: [{ text: 'msg 2' }] });
+    expect(history[1]).toEqual({ role: 'model', parts: [{ text: 'msg 3' }] });
+    expect(history.at(-1)).toEqual({ role: 'model', parts: [{ text: 'msg 11' }] });
+    expect(history.some(h => h.parts[0].text.includes('could not reply'))).toBe(false);
+  });
 });

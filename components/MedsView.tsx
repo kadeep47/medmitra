@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { BellRing, CalendarPlus, Check, Clock, Loader2, Pill, Plus, RotateCcw, Sparkles, Trash2, XCircle } from 'lucide-react';
 
 import { alertDays, Dose, hasSeveralDoses } from '../lib/reminders';
@@ -112,7 +112,7 @@ export const MedsView = ({ medications, doses, alerts, onEnableAlerts, onAddToCa
                                       <div className={`px-3 py-1 rounded-full text-xs font-bold ${status === 'taken' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700'}`}>
                                           {status === 'taken' ? 'Taken' : 'Skipped'}
                                       </div>
-                                      <button onClick={() => onMedUndo(r.id)} className="p-3 text-slate-600 hover:text-slate-600 bg-white rounded-full border border-slate-200 hover:border-slate-400" aria-label={`Undo for ${r.name}`}><RotateCcw className="w-4 h-4" /></button>
+                                      <button onClick={() => onMedUndo(r.id)} className="p-3 text-slate-600 hover:text-slate-900 bg-white rounded-full border border-slate-200 hover:border-slate-400" aria-label={`Undo for ${r.name}`}><RotateCcw className="w-4 h-4" /></button>
                                   </div>
                               )}
                           </div>
