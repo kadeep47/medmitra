@@ -1,3 +1,20 @@
+import { Message } from '../types';
+
+export interface ChatHistoryItem {
+  role: 'user' | 'model';
+  parts: [{ text: string }];
+}
+
+/** Last `limit` prior messages for Gemini, dropping app error notices. */
+export const buildChatHistory = (messages: Message[], limit = 10): ChatHistoryItem[] =>
+  messages
+    .filter(m => m.senderId !== 'system')
+    .slice(-limit)
+    .map(m => ({
+      role: m.senderId === 'user' ? 'user' : 'model',
+      parts: [{ text: m.content }]
+    }));
+
 /** Medical roles MediMitra must not imitate: someone could act on made-up medical advice. */
 const CLINICIAN = /\b(dr|doctor|physician|surgeon|nurse|midwife|practitioner|pharmacist|chemist|dentist|therapist|paramedic|vaidya|hakim|(cardi|neur|derm|dermat|onc|ur|nephr|pulmon|hemat|gynec|gynaec|endocrin|diabet|rheumat|gastroenter|ophthalm|radi|path|psych|audi|immun|hepat)ologist|\w+iatrician|\w+iatrist)\b/i;
 // \b only works for Latin letters.

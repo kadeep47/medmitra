@@ -7,11 +7,12 @@ A senior-friendly medicine and lifestyle reminder app: a client-only React SPA (
 
 ## Layout
 - `App.tsx`, `index.tsx`: app shell.
-- `components/`: views (meds, chats, family, stats, profile) and shared UI.
-- `services/`: `geminiService.ts` (AI calls), `repository.ts` (local storage).
+- `components/`: views (meds, chats, family, stats, profile), forms, alert banner, and shared UI.
+- `services/`: `geminiService.ts` (AI calls), `repository.ts` (local storage), `alerts.ts` (sound and notifications).
 - `lib/`: utilities with tests next to them.
 - `e2e/`: browser tests of the built app (Playwright, with accessibility checks).
 - `data/`: seeded demo user.
+- `scripts/`: local check and push scripts (`check-all.sh`, `push.sh`, `check-*.sh`).
 
 ## Commands
 - Install: `npm ci`
@@ -37,3 +38,7 @@ A senior-friendly medicine and lifestyle reminder app: a client-only React SPA (
 5. Keep the UI readable for older users: large text, high contrast, simple flows. Screenshots (desktop + phone) in PRs for visual changes.
 6. Branch per change named `<type>/<YYYY-MM-DD>_main/<short-description>`, PR into `main`.
 7. Track everything in git (shared `guides/project-memory.md`): prompts in `docs/prompts/`, decisions and rejections in `docs/decisions.md`, every change and fix in `CHANGELOG.md`. Start from the last handoff; run `bash scripts/check-tracking.sh origin/main` before finishing.
+
+## TODO
+
+`TODO.md` tracks this repo's feature and implementation work. Check it before starting work, and keep it current: every entry says why it is needed, when it is needed, and its timeline.

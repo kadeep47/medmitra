@@ -8,6 +8,24 @@ Format: Keep-a-Changelog-ish, newest first. Commit hashes refer to this repo's `
 
 ---
 
+## 2026-12-29
+### Changed
+- Tightened `tsconfig.json` with `noUnusedLocals` and `noUnusedParameters`, and removed unused scaffold options `experimentalDecorators` and `useDefineForClassFields`.
+- Renamed `nanuRepo` to `demoRepo` to match the `2026-12-26` wording fix (`Dadaji` instead of `Nanu`).
+- Typed AI chat history (`ChatHistoryItem[]`) and `StatsView` chart data, memoising chart aggregation with `useMemo` instead of recomputing on every render.
+- Replaced `state: any` in `components/views.test.tsx` with `DoseState`.
+- Aligned `AGENTS.md` and `README.md` project layout descriptions with actual files (`services/alerts.ts`, form/alert components, `scripts/`), and made `scripts/check-all.sh` and `scripts/push.sh` executable.
+
+### Fixed
+- Sending a chat message to the AI previously included the new user message in `history` and passed it again to `sendMessage`, duplicating the prompt, and passed `system` error notices back to Gemini as `model` replies. Extracted `buildChatHistory` in `lib/persona.ts` with unit tests.
+- `Avatar` now resets `imgError` when `src` changes, so a newly valid photo can render after a previous load failure.
+- `MedsView` undo button had a no-op `hover:text-slate-600`; updated to `hover:text-slate-900`.
+
+### Removed
+- Unused `Persona` type and unused `Message.metadata.reminderId` / `Message.metadata.videoUrl` fields from `types.ts`.
+- Unused `Repository.currentData` getter from `services/repository.ts`.
+- Unused `React` default imports across 6 components and unused `beforeEach` import in `services/alerts.test.ts`.
+
 ## 2026-12-26 (third update)
 ### Added
 - Real messages to family: a phone number per person, a message window with an optional list of today's medicines, WhatsApp and call buttons.

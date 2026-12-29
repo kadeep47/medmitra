@@ -1,5 +1,3 @@
-export type Persona = 'playful' | 'strict' | 'caring' | 'neutral' | 'professional';
-
 // Basic info about a relation
 export interface RelationInfo {
   id: string;
@@ -20,8 +18,6 @@ export interface Message {
   timestamp: number;
   isRead: boolean;
   metadata?: {
-    reminderId?: string;
-    videoUrl?: string;
     imageUrl?: string;
   };
 }

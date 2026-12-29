@@ -65,18 +65,21 @@ Alternatively, start the app without a key and enter one under
 
 ```
 ├── App.tsx                     # Orchestrator: state, handlers, tab routing
-├── components/                 # One file per view + shared UI primitives
+├── components/                 # One file per view, forms, alert banner + shared UI
 │   ├── ChatsView.tsx / ChatDetailView.tsx / FamilyView.tsx
 │   ├── MedsView.tsx / StatsView.tsx / ProfileView.tsx
+│   ├── PersonForm.tsx / RealMessage.tsx / ReminderForm.tsx / ReminderAlert.tsx
 │   └── Avatar.tsx / Modal.tsx / LoadingOverlay.tsx
 ├── services/
 │   ├── geminiService.ts        # All Gemini API calls (schedule parsing,
 │   │                           #   family-style chat)
-│   └── repository.ts           # localStorage persistence + demo seeding
+│   ├── repository.ts           # localStorage persistence + demo seeding
+│   └── alerts.ts               # Sound and system notifications
 ├── data/ram_prasad/            # Demo seed data (profile, meds, relations)
 │   └── adherence.ts            # Deterministic relative-date history generator
-├── lib/                        # Pure helpers (reminders, calendar, phone, CSV) + tests
+├── lib/                        # Pure helpers (reminders, calendar, phone, persona, CSV) + tests
 ├── e2e/                        # Browser tests of the built app
+├── scripts/                    # Local check and push scripts (check-all.sh, push.sh)
 ├── types.ts                    # Shared domain types
 └── index.css                   # Tailwind v4 entry + custom utilities
 ```
@@ -118,5 +121,5 @@ See [CHANGELOG.md](CHANGELOG.md) for the full repair/feature history.
   Reset demo*
 - **AI features fail instantly** → no API key configured (see Getting Started);
   check the console for `No Gemini API key is set`
-- **App stuck loading** → private-browsing storage blocking now shows a clear
+- **App stuck loading** → private-browsing storage blocking shows a clear
   error screen with a manual reset button instead of reloading forever

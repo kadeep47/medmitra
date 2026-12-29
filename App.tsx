@@ -7,12 +7,12 @@ import { clearUserApiKey, generatePersonaChatReply, getUserApiKey, hasApiKey, pa
 import { toLocalDateString } from './data/ram_prasad/adherence';
 import { buildCalendar } from './lib/calendar';
 import { todaySummary } from './lib/familyMessage';
-import { aiUnavailableText, isClinician } from './lib/persona';
+import { aiUnavailableText, buildChatHistory, isClinician } from './lib/persona';
 import { recordAction, toReminders, undoAction } from './lib/reminders';
 import { clearReminderAlerts, useReminders } from './lib/useReminders';
 
 import { alertStatus, enableAlerts } from './services/alerts';
-import { nanuRepo } from './services/repository';
+import { demoRepo } from './services/repository';
 import { escapeCsvField } from './lib/utils';
 
 import { LoadingOverlay } from './components/LoadingOverlay';
@@ -81,7 +81,7 @@ export default function App() {
   React.useEffect(() => {
     // Initial Load via Repository
     try {
-      const d = nanuRepo.load();
+      const d = demoRepo.load();
       fromStorage.current = d;
       setData(d);
     } catch (e) {
@@ -97,15 +97,15 @@ export default function App() {
   // Persistence Hook
   React.useEffect(() => {
     if (data && data !== fromStorage.current) {
-      nanuRepo.save(data);
+      demoRepo.save(data);
     }
   }, [data]);
 
   // Another tab changed the data. Without this, saving here would undo it.
   React.useEffect(() => {
     const sync = (e: StorageEvent) => {
-      if (e.key !== nanuRepo.storageKey() || !e.newValue) return;
-      const next = nanuRepo.load();
+      if (e.key !== demoRepo.storageKey() || !e.newValue) return;
+      const next = demoRepo.load();
       const open = latest.current;
       if (dialogSource(open.dialog, open.data) !== dialogSource(open.dialog, next)) {
         setDialog(null);
@@ -122,7 +122,7 @@ export default function App() {
     if (window.confirm("This deletes everything you added and brings the demo back. Continue?")) {
       setIsLoading(true);
       setLoadingText("Restoring the demo...");
-      nanuRepo.reset();
+      demoRepo.reset();
       clearReminderAlerts();
       window.location.reload();
     }
@@ -140,7 +140,7 @@ export default function App() {
       <p className="text-red-700 font-bold text-lg mb-2">Could not load MediMitra</p>
       <p className="text-slate-600 mb-6 max-w-xs">{loadError}</p>
       <button
-        onClick={() => { nanuRepo.reset(); clearReminderAlerts(); window.location.reload(); }}
+        onClick={() => { demoRepo.reset(); clearReminderAlerts(); window.location.reload(); }}
         className="bg-emerald-700 text-white px-6 py-3 rounded-xl font-bold hover:bg-emerald-800"
       >
         Reset data and restart
@@ -221,12 +221,8 @@ export default function App() {
 
     // 2. AI Reply
     try {
-        // Construct History for Gemini (last 10 messages, including the new one we just added)
-        const chatWithNewMessage = [...relation.chat, newMsg];
-        const historyForAi = chatWithNewMessage.slice(-10).map(m => ({
-            role: m.senderId === 'user' ? 'user' : 'model',
-            parts: [{ text: m.content }]
-        }));
+        // Prior messages only: sendMessage below appends the user's new message.
+        const historyForAi = buildChatHistory(relation.chat);
 
         const replyText = await generatePersonaChatReply(
             text,

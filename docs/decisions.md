@@ -2,6 +2,18 @@
 
 Append-only, newest first. Features added, changed, rejected or removed, pivots and design choices. Read this before proposing a feature. To reverse a decision, add a new entry; don't edit the old one.
 
+## 2026-12-29: Enable `noUnusedLocals` and `noUnusedParameters` in TypeScript
+- **Status:** added
+- **Context:** the cleanup pass found 7 unused imports (`React` defaults and `beforeEach`) and unused scaffold compiler flags (`experimentalDecorators`, `useDefineForClassFields`). There is no ESLint config yet.
+- **Decision and why:** enable both flags in `tsconfig.json` so dead imports and parameters are caught immediately by `npm run typecheck` without adding a new linter dependency.
+- **Revisit when:** ESLint is added with equivalent rules.
+
+## 2026-12-29: Rename `nanuRepo` to `demoRepo` and keep `assignedFamilyMemberId` / `backwardRelationship`
+- **Status:** changed
+- **Context:** `nanuRepo` still used the old nickname corrected in the 2026-12-26 wording pass (`Dadaji`), while `assignedFamilyMemberId` and `backwardRelationship` are populated in demo seed data and person records.
+- **Decision and why:** rename `nanuRepo` to `demoRepo` (only 3 internal references in a private SPA) and remove clearly dead types/accessors (`Persona`, `reminderId`, `videoUrl`, `currentData`), while keeping `assignedFamilyMemberId` and `backwardRelationship` because they are active schema fields in demo/persisted records.
+- **Revisit when:** a future feature either uses or explicitly removes those record fields with a data-version bump.
+
 ## 2026-12-26: Checks run on the owner's Mac, not on GitHub
 - **Status:** changed
 - **Context:** the shared rule book switched off GitHub Actions in every repo, because they share one small allowance.

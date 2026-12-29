@@ -1,6 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 
-import { buildPersonaInstruction, isClinician } from '../lib/persona';
+import { buildPersonaInstruction, ChatHistoryItem, isClinician } from '../lib/persona';
 
 // --- Client Management ---
 
@@ -95,7 +95,7 @@ export const parseSchedule = async (input: string) => {
 /** Replies as an openly labelled AI. Throws on failure so the caller can say so, instead of faking a reply. */
 export const generatePersonaChatReply = async (
     userMessage: string,
-    history: any[],
+    history: ChatHistoryItem[],
     memberName: string,
     relationship: string,
     personality: string

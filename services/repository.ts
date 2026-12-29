@@ -136,12 +136,6 @@ export class Repository {
     this.data = null;
   }
 
-  // --- Accessors ---
-
-  public get currentData() {
-    if (!this.data) return this.load();
-    return this.data;
-  }
 }
 
-export const nanuRepo = new Repository('ram_prasad');
+export const demoRepo = new Repository('ram_prasad');
